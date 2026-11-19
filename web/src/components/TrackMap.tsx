@@ -177,7 +177,7 @@ const BANNERS: Partial<Record<RaceState["flag"], [string, string]>> = {
   CHEQUERED: ["FINISH FLAG", "The race is ending"],
 };
 
-export default function TrackMap({ track, state }: { track: Track; state: RaceState }) {
+export default function TrackMap({ track, state, replaying }: { track: Track; state: RaceState; replaying?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(state);
   const motion = useRef<Record<string, Motion>>({});
@@ -201,12 +201,24 @@ export default function TrackMap({ track, state }: { track: Track; state: RaceSt
     return () => cancelAnimationFrame(frame);
   }, [track]);
 
-  const banner = state.over ? ["RACE OVER", "The final order is in the timing tower"] : BANNERS[state.flag];
+  const banner = replaying
+    ? ["REPLAY", `Rewound to lap ${state.lap} — press Go Live to return to now`]
+    : state.over
+      ? ["RACE OVER", "The final order is in the timing tower"]
+      : BANNERS[state.flag];
   return (
-    <section className="relative min-h-0 overflow-hidden rounded-xl border border-white/10 bg-black">
+    <section
+      className={`relative min-h-0 overflow-hidden rounded-xl border bg-black ${
+        replaying ? "border-amber-400/60" : "border-white/10"
+      }`}
+    >
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" />
       {banner && (
-        <div className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full border border-yellow-400/60 bg-yellow-400/15 px-5 py-2 text-center text-yellow-200 backdrop-blur">
+        <div
+          className={`absolute left-1/2 top-3 -translate-x-1/2 rounded-full border px-5 py-2 text-center backdrop-blur ${
+            replaying ? "border-amber-400/60 bg-amber-400/15 text-amber-200" : "border-yellow-400/60 bg-yellow-400/15 text-yellow-200"
+          }`}
+        >
           <span className="font-black tracking-widest">{banner[0]}</span>
           <span className="ml-3 text-sm">{banner[1]}</span>
         </div>

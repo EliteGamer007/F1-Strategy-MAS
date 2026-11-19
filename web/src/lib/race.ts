@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // The Python race server started by `python run.py`.
 export const API = "http://localhost:8000";
@@ -72,11 +72,16 @@ export type Decision = {
 
 export type FeedItem = Message | Decision;
 
+// How many past positions we keep for the reverse-play buffer (the server sends one ~every 100ms).
+const HISTORY_LIMIT = 3000; // about 5 minutes
+
 export function useRace() {
   const [track, setTrack] = useState<Track | null>(null);
   const [state, setState] = useState<RaceState | null>(null);
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [connected, setConnected] = useState(false);
+  const history = useRef<RaceState[]>([]);
+  const [resetCount, setResetCount] = useState(0);
 
   useEffect(() => {
     let socket: WebSocket;
@@ -91,10 +96,14 @@ export function useRace() {
         if (update.type === "reset") {
           setTrack(update.track);
           setFeed(update.feed);
+          history.current = []; // positions from the old race no longer mean anything
+          setResetCount((n) => n + 1);
         } else if (update.feed.length) {
           setFeed((items) => [...items, ...update.feed]);
         }
         setState(update.state);
+        history.current.push(update.state);
+        if (history.current.length > HISTORY_LIMIT) history.current.shift();
       };
       socket.onclose = () => {
         setConnected(false);
@@ -110,7 +119,7 @@ export function useRace() {
     };
   }, []);
 
-  return { track, state, feed, connected };
+  return { track, state, feed, connected, history, resetCount };
 }
 
 export function sendCommand(command: string) {
