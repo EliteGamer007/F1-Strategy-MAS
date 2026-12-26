@@ -77,3 +77,45 @@ def test_reverse_acknowledged_wet_call_until_commit_line():
         st.replan(car, "Clear skies", "weather")
         assert car.pit_tyre == expected
     assert not any("inf s" in getattr(row, "detail", "") for row in r.board.feed)
+
+
+def test_neutralisation_cancels_passes_and_releases_to_green():
+    e = Engine()
+    e.command("start")
+    r = e.race
+    c = r.cars["LEC"]
+    c.passing = {"rival": "ANT", "corner": 1}
+    e.command("vsc")
+    assert c.passing is None and r.flag == "VSC"
+    assert 10 < r.stop_loss(1) < 21
+    assert r.stop_loss(3) == 21
+    for _ in range(2000):
+        r.step()
+        if r.flag == "GREEN":
+            break
+    assert r.flag == "GREEN"
+    # Drivers already in the box should not request another stop.
+    c = r.cars["HAM"]
+    assert c.state == "RUNNING" and not c.pit_tyre
+    e.command("vsc")
+    r.step()
+    assert r.vsc_count == 2
+    assert sum("Virtual safety car" in getattr(i, "text", "") and getattr(i, "sender", "") == c.name
+               for i in r.board.feed) == 2
+    r.deploy_safety_car()
+    assert r.stop_loss(r.lap) == 10
+
+
+def test_restart_profiles_and_pitwall_readout():
+    e = Engine()
+    assert e.command("restart 9 standard 47 protect standard slow scrubbed").startswith("New race")
+    assert e.state()["track_c"] == 47
+    assert e.state()["profiles"]["Mercedes"] == "scrubbed"
+    assert e.state()["pitwall"]["RUS"]["stock"]["HARD"] == 0
+    assert "Box" in e.command("plan RUS")
+    for cmd in ["restart 3 standard 80", "restart 4 standard 20 bogus", "restart 3 standard 20 slow slow slow bad"]:
+        assert "Usage" in e.command(cmd)
+        assert e.seed == 9
+    e.command("restart")
+    assert e.state()["track_c"] == 47
+    assert e.state()["profiles"]["Mercedes"] == "scrubbed"
