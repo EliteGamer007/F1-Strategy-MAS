@@ -157,7 +157,13 @@ class Race(mesa.Model):
         """Positive when `car` is ahead of `rival`, in seconds."""
         if abs(car.dist - rival.dist) > self.track.length / 2:
             return None
-        return self.gap_to_leader(rival) - self.gap_to_leader(car)
+        if not car.checkpoints or not rival.checkpoints:
+            return None
+        # Both timing histories are continuous. Use the last common timing line.
+        point = min(next(reversed(car.checkpoints)), next(reversed(rival.checkpoints)))
+        if point not in car.checkpoints or point not in rival.checkpoints:
+            return None
+        return rival.checkpoints[point] - car.checkpoints[point]
 
     def post(self, sender, text, **data):
         return self.board.post(self.lap, sender, EVERYONE, "EVENT", text, **data)

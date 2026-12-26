@@ -53,11 +53,14 @@ class StrategistAgent(mesa.Agent):
             self.set_plan(car, self.best_plan(car).stops)
 
     # ------------------------------------------------------------------ planning
+    def locked(self, car):
+        return car.in_pit or (car.dist >= 0 and car.dist % self.model.track.length >= self.model.pit_entry_m - 50)
+
     def start_state(self, car):
         """Laps that can no longer change: the current one, and the next if the pit entry is already behind us."""
         race = self.model
         committed = car.laps_done + 1
-        if car.dist % race.track.length >= race.pit_entry_m - 50:
+        if not car.in_pit and self.locked(car):
             committed += 1
         committed = min(committed, race.total_laps)
         return PitState(committed, car.tyre, car.age + committed - car.laps_done, frozenset(car.used))
@@ -161,7 +164,7 @@ class StrategistAgent(mesa.Agent):
         race = self.model
         plan = self.plan[car.code]
         if (plan is None or plan[0] != car.laps_done + 1 or car.pit_tyre or car.in_pit
-                or self.called_in.get(car.code) == plan[0] or car.dist % race.track.length >= race.pit_entry_m - 50):
+                or self.called_in.get(car.code) == plan[0] or self.locked(car)):
             return
         note = ""
         wait = self.box_wait(car)
