@@ -17,7 +17,7 @@ HELP = """Commands:
   pause / resume    freeze or continue the race
   speed 0.5|1|2|4   race speed (same as the buttons on the page)
   crash <driver>    crash a car out of the race: the safety car comes out
-  rain start|stop   start or stop rain (how hard it rains is random)
+  rain start|damp|stop   variable shower, steady drizzle or drying track
   status            running order, tyres, gaps and each car's next tyre stop
   plan <driver>     the strategist's plan for that car, and how A* and UCS found it
   why <driver>      why that car's plan last changed
@@ -124,11 +124,13 @@ class Engine:
         if name == "status":
             return self.status()
         if name == "rain":
-            if len(args) != 1 or args[0].lower() not in ("start", "stop"):
-                return "Usage: rain start  or  rain stop"
+            if len(args) != 1 or args[0].lower() not in ("start", "stop", "damp"):
+                return "Usage: rain start, rain damp or rain stop"
             if not self.race.started or self.race.over:
                 return "The race is not running. Type 'start' first."
-            return self.race.start_rain() if args[0].lower() == "start" else self.race.stop_rain()
+            if args[0].lower() == "stop":
+                return self.race.stop_rain()
+            return self.race.start_rain(drizzle=args[0].lower() == "damp")
         if name in ("crash", "plan", "why"):
             car = self.find_car(args)
             if isinstance(car, str):
