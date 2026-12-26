@@ -140,3 +140,24 @@ def test_rival_belief_changes_the_move_with_our_car_held_fixed():
     st.change_plan(a, (9, "WET"), "Rain", "weather", "Track wet")
     assert "RUS" not in st.moves
     assert any("superseded" in getattr(item, "text", "") for item in r.board.feed)
+
+
+def test_hot_track_team_specific_stock_changes_opening_plan():
+    r = Race(track_c=52, profiles={"Mercedes": "scrubbed"})
+    for code in ("RUS", "ANT"):
+        assert r.strategists["Mercedes"].plan[code][1] != "HARD"
+    assert r.strategists["Red Bull"].plan["VER"] == (5, "HARD")
+    assert r.strategists["Red Bull"].reference["VER"] == (8, "MEDIUM")
+
+
+def test_intermediate_window_and_dry_run_to_finish():
+    r = Race()
+    a = r.cars["RUS"]
+    st = r.strategists[a.team]
+    r.rain = r.rain_target = 0.35
+    assert st.best_plan(a).stops[0][1] == "INTER"
+    assert tyre_rule_met({"INTER"})
+    a.stock["INTER"] = 0
+    assert all(t != "INTER" for _, t in st.best_plan(a).stops)
+    r.rain = r.rain_target = 0
+    assert math.isinf(st.cost_keeping(a, (1, "WET")))
