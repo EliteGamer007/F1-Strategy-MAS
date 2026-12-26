@@ -36,12 +36,12 @@ export default function RaceStudy({ studies, driver, control }: {
     });
   });
   return <>
-    <button className={control} onClick={() => dialog.current?.showModal()}>Compare races</button>
+    <button className={control} onClick={() => dialog.current?.showModal()}>Silverstone archive</button>
     <dialog ref={dialog} aria-labelledby="study-heading"
       className="m-auto max-h-[90dvh] w-[min(42rem,94vw)] overflow-y-auto rounded-xl border border-white/15 bg-neutral-950 p-4 text-neutral-100 backdrop:bg-black/75 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-neutral-400">Recorded simulations · Silverstone</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-neutral-400">Original Silverstone model · Archived runs</p>
           <h2 id="study-heading" className="mt-1 text-xl font-bold">{driver} · Race comparison</h2>
         </div>
         <button className={control} onClick={() => dialog.current?.close()}>Close</button>

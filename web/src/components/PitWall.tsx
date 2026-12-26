@@ -19,6 +19,7 @@ export default function PitWall({ state, driver }: { state: RaceState; driver: s
   if (!car || !view) return null;
   const active = car.state === "RUNNING";
   const changed = stint(view.reference) !== stint(view.grid);
+  const { mean, low, high, heavy } = state.outlook;
   const entries = Object.entries(view.stock) as [Car["tyre"], number][];
   const stops = view.stops.map(stint).join(" · ");
   const label = "text-[10px] tracking-wider text-neutral-400 uppercase font-semibold";
@@ -50,7 +51,9 @@ export default function PitWall({ state, driver }: { state: RaceState; driver: s
         <div>
           <div className={label}>Estimated wear</div>
           <span className={value}>{view.wear}% · {car.tyre.toLowerCase()}</span>
-          <span>{active && view.lap < state.total_laps ? "Next lap wetness " + view.forecast + "%" : "End of stint"}</span>
+          <span>{active && view.lap < state.total_laps
+            ? view.pace != null ? view.pace.toFixed(2) + " s projected pace" : "Awaiting clean laps"
+            : "End of stint"}</span>
         </div>
         <div>
           <div className={label}>Spare sets</div>
@@ -64,6 +67,18 @@ export default function PitWall({ state, driver }: { state: RaceState; driver: s
           <span>{stops || "No stops yet"}</span>
         </div>
       </div>
+      {(state.rain.level > 0 || high > 0) && state.lap < state.total_laps && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-sky-300/20 bg-sky-400/5 px-4 py-2 tabular-nums text-sky-100">
+          <b>Lap {state.lap + 1} wetness · {mean}%</b>
+          <div className="relative h-1.5 w-32 rounded-full bg-neutral-700" aria-hidden="true">
+            <div className="absolute h-full rounded-full bg-sky-400/60" style={{ left: low + "%", width: (high - low) + "%" }} />
+            <div className="absolute -top-1 h-3.5 w-0.5 bg-white" style={{ left: mean + "%" }} />
+          </div>
+          <span>{low === high ? "Single estimate" : "10th–90th percentile · " + low + "–" + high + "%"}</span>
+          <span>{heavy}% chance of reaching 55% wetness</span>
+          <span className="text-neutral-400">Simulated radar</span>
+        </div>
+      )}
     </section>
   );
 }
