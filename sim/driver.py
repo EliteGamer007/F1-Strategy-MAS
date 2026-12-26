@@ -36,11 +36,11 @@ class DriverAgent(mesa.Agent):
             if car.pit_tyre is None and race.flag != "CHEQUERED":
                 self.say("REQUEST", "Requesting pit stop - should I come in for fresh tyres?")
 
-        if race.rain_label != "dry" and car.tyre != "WET" and ("rain", race.rain_label) not in self.said and car.pit_tyre is None:
+        if race.rain_label != "dry" and car.tyre not in ("INTER", "WET") and ("rain", race.rain_label) not in self.said and car.pit_tyre is None:
             self.said.add(("rain", race.rain_label))
             self.say("REQUEST", f"It's raining ({race.rain_label}) and I'm on dry tyres. Should I come in for wet tyres?")
 
-        if car.tyre == "WET" and race.rain < 0.15 and not race.raining and ("drying", car.stops) not in self.said:
+        if car.tyre in ("INTER", "WET") and race.rain < 0.15 and not race.raining and ("drying", car.stops) not in self.said:
             self.said.add(("drying", car.stops))
             self.say("INFO", "The track is drying and my wet tyres are losing grip.", drying=True)
 

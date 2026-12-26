@@ -15,7 +15,7 @@ export type Car = {
   y: number;
   state: "RUNNING" | "PIT" | "OUT" | "FINISHED";
   in_pit: boolean;
-  tyre: "SOFT" | "MEDIUM" | "HARD" | "WET";
+  tyre: "SOFT" | "MEDIUM" | "HARD" | "INTER" | "WET";
   tyre_age: number;
   stops: number;
   gap: string;
@@ -121,4 +121,4 @@ export function sendCommand(command: string) {
   });
 }
 
-export const TYRE_COLORS = { SOFT: "#E8002D", MEDIUM: "#FFF200", HARD: "#EDEDED", WET: "#0067FF" };
+export const TYRE_COLORS = { SOFT: "#E8002D", MEDIUM: "#FFF200", HARD: "#EDEDED", INTER: "#43C579", WET: "#4997FF" };

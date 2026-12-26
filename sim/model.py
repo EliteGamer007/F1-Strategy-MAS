@@ -5,7 +5,8 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 TYRES = ("SOFT", "MEDIUM", "HARD")          # dry tyres
-ALL_TYRES = TYRES + ("WET",)
+RAIN_TYRES = ("INTER", "WET")
+ALL_TYRES = TYRES + RAIN_TYRES
 WEAR_LEVELS = {"LOW": 0.75, "NORMAL": 1.0, "HIGH": 1.5}
 PACE_SPREAD = 0.25         # real pace differences are quartered so the cars stay close enough to race each other
 WORN_OUT_S_PER_LAP = 1.0  # extra time for every lap a tyre is used past its life
@@ -37,7 +38,9 @@ class LapModel:
         self.driver_offsets = m["driver_pace_offset_s"]["value"]
 
     def rain_penalty(self, tyre, rain):
-        """Seconds lost for the weather: rain 0 is dry, 1 is the heaviest rain. Wet tyres win above about 0.23."""
+        """Seconds lost for the weather: rain 0 is dry, 1 is the heaviest rain."""
+        if tyre == "INTER":
+            return 1.45 + 5.0 * abs(rain - 0.35)
         if tyre == "WET":
             return self.wet_when_dry * (1 - rain) + self.wet_in_rain * rain
         return self.dry_in_rain * rain

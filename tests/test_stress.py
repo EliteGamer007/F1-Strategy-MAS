@@ -24,7 +24,7 @@ def check(race):
         assert car.state in ("RUNNING", "PIT", "OUT", "FINISHED")
         assert car.dist <= (race.total_laps + 1) * race.track.length
         assert 0 <= car.laps_done <= race.total_laps
-        assert car.tyre in ("SOFT", "MEDIUM", "HARD", "WET")
+        assert car.tyre in ("SOFT", "MEDIUM", "HARD", "INTER", "WET")
     assert 0.0 <= race.rain <= 1.0
     assert 1 <= race.lap <= race.total_laps
     positions = [row["position"] for row in race.standings()]

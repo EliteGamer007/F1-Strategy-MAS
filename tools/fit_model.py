@@ -85,6 +85,8 @@ def main():
                      "note": f"only {fit['laps_per_compound'].get('SOFT', 0)} clean Soft laps; faster than Medium, wears about 2x"},
             "HARD": {"offset_s": 0.4, "wear_s_per_lap": round(0.6 * medium_wear * SCALE, 3), "life_laps": 18, "source": "hand",
                      "note": "Hard and Medium pace cannot be separated in this race; slower than Medium, wears about 0.6x"},
+            "INTER": {"offset_s": 0.0, "wear_s_per_lap": 0.15, "life_laps": 13, "source": "hand",
+                      "note": "scenario for damp or drying asphalt"},
             "WET": {"offset_s": 0.0, "wear_s_per_lap": round(medium_wear * SCALE, 3), "life_laps": 15, "source": "hand",
                     "note": "the real race was dry; used only after the rain command"},
         },

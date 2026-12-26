@@ -3,7 +3,8 @@ import mesa
 import numpy as np
 
 from sim.driver import tyre_word
-from sim.model import WEAR_LEVELS
+from sim.model import ALL_TYRES, RAIN_TYRES, WEAR_LEVELS
+from sim.pitwall import Rejoin, position_cost
 from sim.search import PitState, bayes_update, minimax_duel, plan_stops
 
 ROUTINE_GAIN_S = 1.0    # a plan change without a new message or event must save at least this much time
@@ -240,7 +241,7 @@ class StrategistAgent(mesa.Agent):
                 return  # the change of plan was already radioed
             if plan is None:
                 self.radio(car, "Stay out: no more stops needed - bring it home.", action="stay")
-            elif plan[0] > car.laps_done + 1 and race.rain_label != "dry" and car.tyre != "WET":
+            elif plan[0] > car.laps_done + 1 and race.rain_label != "dry" and car.tyre not in RAIN_TYRES:
                 self.radio(car, f"Hold position. Rain is {race.rain_label} and {race.rain_trend()} - "
                                 f"dry tyres are still faster for now. Plan: {describe(plan)}.", action="stay")
             elif plan[0] > car.laps_done + 1:
