@@ -119,3 +119,24 @@ def test_restart_profiles_and_pitwall_readout():
     e.command("restart")
     assert e.state()["track_c"] == 47
     assert e.state()["profiles"]["Mercedes"] == "scrubbed"
+
+
+def test_rival_belief_changes_the_move_with_our_car_held_fixed():
+    r = Race(1)
+    a, b = r.cars["RUS"], r.cars["VER"]
+    st = r.strategists[a.team]
+    for c in (a, b):
+        c.laps_done = c.age = 6
+        c.dist = 6 * r.track.length + 20
+    a.checkpoints, b.checkpoints = {1: 5}, {1: 4}
+    assert st.plan["RUS"] == (8, "MEDIUM")
+    st.belief["VER"] = {"NORMAL": 1}
+    st.duel(a, b, False, "Fixture")
+    assert st.plan["RUS"] == (8, "MEDIUM")
+    st.belief["VER"] = {"HIGH": 1}
+    st.duel(a, b, False, "Fixture")
+    assert st.plan["RUS"] == (7, "MEDIUM")
+    assert "position risk" in r.board.feed[-1].detail
+    st.change_plan(a, (9, "WET"), "Rain", "weather", "Track wet")
+    assert "RUS" not in st.moves
+    assert any("superseded" in getattr(item, "text", "") for item in r.board.feed)
