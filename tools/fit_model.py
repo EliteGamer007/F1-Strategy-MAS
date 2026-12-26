@@ -72,7 +72,7 @@ def main():
 
     model = {
         "race": {"laps": SIM_LAPS, "real_laps": REAL_LAPS, "scale": round(SCALE, 2),
-                 "note": "20 laps instead of 52; wear and fuel are multiplied by 52/20 so strategy matters the same way"},
+                 "note": "20-lap sprint with wear and fuel scaled by 52/20. Pit loss stays fixed, so strategies differ from the full race."},
         "base_lap_s": {"value": round(fit["base_lap_s"], 2), "source": "data", "note": "median driver pace on clean laps"},
         "driver_pace_offset_s": {"value": fit["driver_offset_s"], "source": "data",
                                  "note": "each driver's pace compared with the median driver (negative = faster)"},
