@@ -3,6 +3,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from sim.pitwall import WARMUP
+
 DATA = Path(__file__).resolve().parents[1] / "data"
 TYRES = ("SOFT", "MEDIUM", "HARD")          # dry tyres
 RAIN_TYRES = ("INTER", "WET")
@@ -20,7 +22,10 @@ class Tyre:
 
 
 class LapModel:
-    def __init__(self, path=DATA / "race_model.json"):
+    def __init__(self, path=DATA / "race_model.json", *, track_c=32, setup=None):
+        self.track_c = track_c
+        self.setup = setup
+        self.heat = (track_c - 32) / 20 if setup else 0
         m = json.loads(Path(path).read_text())
         self.laps = m["race"]["laps"]
         self.base = m["base_lap_s"]["value"]
@@ -34,6 +39,8 @@ class LapModel:
         self.safety_car_laps = m["safety_car"]["laps"]
         self.safety_car_factor = m["safety_car"]["lap_time_factor"]
         self.overtake_advantage = m["traffic"]["overtake_min_advantage_s"]
+        self.traffic_window = m["traffic"]["within_s"]
+        self.traffic_penalty = m["traffic"]["penalty_s"]
         self.noise = m["lap_noise_s"]["value"]
         self.driver_offsets = m["driver_pace_offset_s"]["value"]
 
@@ -45,12 +52,24 @@ class LapModel:
             return self.wet_when_dry * (1 - rain) + self.wet_in_rain * rain
         return self.dry_in_rain * rain
 
+    def warmup(self, tyre):
+        if self.setup is None:
+            return 0.0
+        return WARMUP[tyre] * self.setup.warmup * max(0.35, 1 - self.heat * 0.65)
+
+    def wear_factor(self, tyre):
+        if self.setup is None:
+            return 1.0
+        sensitivity = {"SOFT": 0.36, "MEDIUM": 0.23, "HARD": 0.12}.get(tyre, 0.08)
+        return self.setup.wear * (1 + self.heat * sensitivity)
+
     def lap_time(self, tyre, age, lap, wear=1.0, pace=0.0, rain=0.0):
         """Predicted time for lap number `lap` on a tyre that is `age` laps old (counting this lap)."""
         t = self.tyres[tyre]
-        worn_laps = age * wear
+        worn_laps = age * wear * self.wear_factor(tyre)
         past_life = max(0.0, worn_laps - t.life)
         return (self.base + pace + t.offset + t.wear * worn_laps + self.fuel * lap
+                + (self.warmup(tyre) if age == 1 and lap > 1 else 0)
                 + WORN_OUT_S_PER_LAP * past_life + self.rain_penalty(tyre, rain))
 
     def fastest_lap(self, lap, pace=0.0, rain=0.0, tyres=TYRES):
@@ -58,4 +77,4 @@ class LapModel:
         return self.base + pace + self.fuel * lap + min(self.tyres[t].offset + self.rain_penalty(t, rain) for t in tyres)
 
     def wear_pct(self, tyre, age, wear=1.0):
-        return age * wear / self.tyres[tyre].life
+        return age * wear * self.wear_factor(tyre) / self.tyres[tyre].life
