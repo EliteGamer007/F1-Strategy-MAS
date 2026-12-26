@@ -161,3 +161,36 @@ def test_intermediate_window_and_dry_run_to_finish():
     assert all(t != "INTER" for _, t in st.best_plan(a).stops)
     r.rain = r.rain_target = 0
     assert math.isinf(st.cost_keeping(a, (1, "WET")))
+
+
+def test_actual_crew_service_stock_and_seeded_lap_noise():
+    r = Race(42, profiles={"Mercedes": "slow"})
+    a = r.cars["RUS"]
+    before = dict(a.stock)
+    r.start()
+    for _ in range(9000):
+        r.step()
+        if a.stops:
+            break
+    assert a.pit_log[0]["service"] == 4.5
+    assert a.stock[a.tyre] == before[a.tyre] - 1
+    assert sum(before.values()) - sum(a.stock.values()) == 1
+    other = Race(42)
+    assert r.lap_noise == other.lap_noise
+    r.start_rain()
+    other.start_rain()
+    assert r.rain_target == other.rain_target
+
+
+def test_weather_updates_between_labels_and_forecast_settles():
+    r = Race()
+    r.start_rain()
+    car = r.cars["ANT"]
+    car.lap_target += 0.3  # previous defence must not be erased
+    r.rain_target = 0.35
+    for _ in range(130):
+        r.update_rain()
+    assert car.lap_target == pytest.approx(r.target_lap_time(car, 1) + 0.3)
+    assert r.rain_forecast(20) == pytest.approx(0.35, abs=0.051)
+    r.stop_rain()
+    assert r.rain_forecast(3) == 0
