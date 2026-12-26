@@ -335,7 +335,9 @@ class Race(mesa.Model):
             car.in_pit, car.state, car.stopped_in_box = False, "RUNNING", False
         car.dist = after
         if math.floor(after / self.track.length) > math.floor(before / self.track.length) and before >= 0:
-            self.complete_lap(car)  # leaving the grid (before < 0) starts lap 1 instead of finishing a lap
+            line = (car.laps_done + 1) * self.track.length
+            crossing = self.clock - DT * (after - line) / (after - before)
+            self.complete_lap(car, crossing)
 
     def change_tyres(self, car):
         old = car.tyre
@@ -345,7 +347,7 @@ class Race(mesa.Model):
         car.lap_target = self.target_lap_time(car, car.laps_done + 1)
         self.post("Timing screen", f"{car.name} changed from {tyre_word(old)} to {tyre_word(car.tyre)} tyres.")
 
-    def complete_lap(self, car):
+    def complete_lap(self, car, crossing):
         lap_time = self.clock - car.lap_start
         car.laps_done += 1
         car.age += 1
@@ -354,9 +356,9 @@ class Race(mesa.Model):
         car.last_lap, car.lap_start, car.lap_clean = lap_time, self.clock, True
         if car.laps_done >= self.total_laps and self.flag != "CHEQUERED":
             self.flag, self.yellow = "CHEQUERED", None
-            self.post("Race control", f"Chequered flag! {car.name} wins the race.")
+            self.post("Race control", "Chequered flag! Final classification follows.")
         if self.flag == "CHEQUERED":
-            car.state, car.in_pit, car.finish_time = "FINISHED", False, self.clock
+            car.state, car.in_pit, car.finish_time = "FINISHED", False, crossing
         else:
             car.lap_target = self.target_lap_time(car, car.laps_done + 1)
 
