@@ -1,12 +1,10 @@
 # F1 Strategy Agents
 
-A multi-agent F1 race strategy demo for the AI Search Methods case study.
-4 teams race 20 laps of Silverstone. Each team has **3 agents**: a **strategist** that plans tyre stops and **2 drivers** that race and report back (12 agents in total).
-Control the race in the browser or use the optional terminal commands.
+Run a 20-lap race at any of 24 circuits. Eight drivers and four strategists react to rain, traffic, tyre wear, teammate stops and race control. This standalone experiment extends the original AI Search Methods project. All race data is bundled locally.
 
-**[Pit wall guide and experiment results](docs/PITWALL.md)** · [Course case study](docs/DOCUMENTATION.md)
+[**Circuit guide and validation**](docs/CIRCUITS.md) · [Original Silverstone study](docs/PITWALL.md) · [Course case study](docs/DOCUMENTATION.md)
 
-Select Russell and open **Compare races**. On seed 42 the first stop moves from lap 8 on mediums to lap 5 on hards at 52°C. Remove Mercedes’ spare hards at that temperature and the stop moves to lap 7 on mediums. Use **New race** to drive the same experiment live. Setup changes apply to both drivers on the chosen team. All teams start with the same illustrative setup.
+**Try it in a minute** — Select **New race**, choose Suzuka, pick **Changing shower**, set seed 42 and reset the grid. Start at ×4. Around lap 4, pause and open **View plan** for Russell. Check the weather range and the alternative first stop. In **Strategy lab**, compare all circuits for the same driver or inspect real timing under **Real pace** and **Pit cycles**.
 
 ## Objectives
 
@@ -36,7 +34,7 @@ npm run dev                      # open http://localhost:3000
 Press **Start race** on the page. The terminal also accepts `start`.
 
 - **Timing tower**: position, tyres and their age, gap to the leader, stops, next planned stop. Cars in the pit lane are highlighted in amber, crashed cars in red.
-- **Track map**: cars move on the real 2026 Silverstone layout; cars changing tyres are drawn on the pit lane beside the main straight.
+- **Track map**: cars move on the selected circuit. A white ring marks the selected car. The pit lane is schematic.
 - **Team radio & decisions**: a scrolling list of every message and every plan change (before, after and why).
 - **Play / pause button** to freeze the race and read the decisions, and **×0.5 / ×1 / ×2 / ×4 buttons** for race speed.
 - **Weather chip**: dry, or light / medium / heavy rain and whether it is getting heavier or lighter.
@@ -45,15 +43,18 @@ Tests:
 
 ```bash
 python -m pytest -q                # race, API, search and stress tests
-python -m tools.pitwall_benchmark  # regenerate the recorded comparisons, then restart the server
-python -m tools.validate_pace      # check dry pace estimates with each driver held out
+python -m tools.validate_events    # pace model development scores
+python -m tools.confirm_pace       # separate race sessions
+python -m tools.replay_windows     # real pit-cycle comparisons
+python -m tools.circuit_trials     # offline, 504 complete races
+python -m tools.team_trials        # fixed-clock Mercedes comparisons
 ```
 
 ## Browser controls
 
-Use **New race** to pick a seed and scenario. Resetting replaces the current local race and radio feed. **View plan** compares A* and uniform-cost search. **Why change?** explains the selected driver’s last revision. Start or stop rain and confirm a retirement to exercise the safety car. Every connected tab shares this local race.
+Use **New race** to pick a circuit, scenario, seed, grid order, driver tyres and team setups. Resetting replaces the current local race and radio feed. **View plan** compares A* and uniform-cost search. **Why change?** explains the selected driver’s last revision. Start or stop rain and confirm a retirement to exercise the safety car. Every connected tab shares this local race.
 
-To run alongside telemetry, choose a distinct server port with `python run.py --port 8175` and set `NEXT_PUBLIC_RACE_API=http://127.0.0.1:8175` before starting Next. Set `CORS_ORIGINS` on the Python process to the browser origin. See the [walkthrough](docs/PITWALL.md).
+To run alongside telemetry, choose a distinct server port with `python run.py --port 8176` and set `NEXT_PUBLIC_RACE_API=http://127.0.0.1:8176` before starting Next. Set `CORS_ORIGINS` on the Python process to the browser origin. See the [walkthrough](docs/CIRCUITS.md).
 
 ## Terminal commands
 
@@ -67,9 +68,10 @@ To run alongside telemetry, choose a distinct server port with `python run.py --
 | `status` | Running order, tyres, gaps and each car's next tyre stop |
 | `plan <driver>` | The strategist's plan for that car, how many plans A* and UCS checked, and the team's guesses of rival tyre wear |
 | `why <driver>` | Why that car's plan last changed (with the minimax numbers for close fights) |
+| `rain mixed` | Changing shower starting from a 40% radar target |
 | `rain damp` | Steady drizzle for intermediate tyres |
 | `vsc` | Virtual safety car with reduced speed and pit cost |
-| `restart [seed] [standard or incidents] [track °C] [four setups]` | Reset the grid. Omitted values keep current settings. See [examples](docs/PITWALL.md) |
+| `restart` | Reset the race. Omitted values keep current settings. See [full examples](docs/CIRCUITS.md). |
 | `help` / `quit` | Show the commands / close the app |
 
 Drivers can be named by code or surname, e.g. `crash VER` or `plan piastri`.
@@ -102,7 +104,7 @@ sim/                the race and the agents (no web code)
   search.py         A* / UCS, minimax with alpha-beta, Bayes rule
   messages.py       team radio (private) and public announcements, plan-change records
   model.py          lap-time rules read from data/race_model.json
-  track.py          Silverstone geometry, overtaking straights, pit lane
+  track.py          circuit geometry, overtaking straights, pit lane
 server/             FastAPI + WebSocket server, commands, terminal
 web/                Next.js page: timing tower, track map, radio feed
 data/               race data (see below)
@@ -111,7 +113,9 @@ tests/              python -m pytest  (including fuzz and stress tests)
 docs/               DOCUMENTATION.md
 ```
 
-## Data (already in this folder, nothing to download)
+## Local data
+
+The [circuit guide](docs/CIRCUITS.md) describes the new data files, sources and limitations. The following are the original Silverstone inputs.
 
 | File | What it holds |
 |---|---|
@@ -124,9 +128,9 @@ docs/               DOCUMENTATION.md
 
 The app reads local files in `data/` and the precomputed comparisons in `docs/pitwall-results.json`. It does not use FastF1, the internet, or the F1-Telemetry-Analysis project.
 
-The demo does not copy the real race exactly: the race is 20 laps (tyre wear and fuel effect are scaled by 52/20), cars start on different tyres, Piastri has worse tyre wear than everyone else, and the real pace differences between drivers are scaled down to a quarter so the cars race closely.
+Silverstone compresses 52 laps of tyre wear and fuel effect into 20. Other profiles scale to their own race distance. Starting compounds, the illustrative higher wear for Piastri and reduced driver pace gaps keep the sprint competitive.
 
-### How the data was made (only needed to regenerate it)
+### Original Silverstone extraction
 
 ```bash
 pip install -r tools/requirements.txt

@@ -1,10 +1,12 @@
-# Silverstone pit wall
+# Silverstone pit wall · archived experiment
+
+The figures here describe the initial single-track version. Use **Silverstone archive** on the Silverstone grid to inspect those saved runs. The current [circuit guide](CIRCUITS.md) covers the revised timing, forecasts and tests.
 
 An offline strategy experiment with eight cars, four strategists and 20 laps. Teams use the same decision rules. Driver starting tyres, pace offsets, wear, race position, team setup and messages create different decisions. Team names identify the simulated entrants. Their private telemetry, tyre allocations and strategy parameters are unknown.
 
 ## A two-minute walkthrough
 
-1. Pick **RUS** in the timing tower or driver selector. Open **Compare races**. On seed 42, find the standard, hot and hot with no Mercedes hard spares rows. The executed stops are L8 Medium, L5 Hard and L7 Medium respectively. Compare the same rows for Verstappen. He also starts on softs, but the stock change only applies to Mercedes.
+1. Pick **RUS** in the timing tower or driver selector. Open **Silverstone archive**. On seed 42, find the standard, hot and hot with no Mercedes hard spares rows. The executed stops are L8 Medium, L5 Hard and L7 Medium respectively. Compare the same rows for Verstappen. He also starts on softs, but the stock change only applies to Mercedes.
 2. Use **New race** to set 52°C. Select **No spare hard** for Mercedes and reset. The opening call is shown alongside the dry 32°C reference. **View plan** compares boxing at the first open entry with staying out at least one more lap. Both branches optimise the rest of the race. Queue time is estimated separately.
 3. Start at ×4. In the radio filter choose your team or **Plan changes**. Trigger a virtual safety car to see the pit price drop. Choose **Drizzle** for a sustained intermediate-tyre window, or **Start rain** for a variable shower. **Stop rain** lets the track dry. During rain, **View plan** also shows what the strategist would choose with 15 points more or less track wetness.
 4. Compare **VER**, seed 7, standard and Red Bull duels disabled. The earlier stop produced P2 versus P4. Then compare **HAD**, seed 42. The later stop produced P7 versus P5. A pit call can be plausible and still fail.
