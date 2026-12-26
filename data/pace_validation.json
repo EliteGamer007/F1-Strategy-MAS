@@ -1,0 +1,153 @@
+{
+  "training": [
+    "monza-2023",
+    "monaco-2023",
+    "yas-2024"
+  ],
+  "trend": {
+    "MEDIUM": 0.02851,
+    "HARD": 0.00317,
+    "INTER": -0.096,
+    "WET": -0.04,
+    "SOFT": 0.02343
+  },
+  "events": {
+    "melbourne-2025": {
+      "laps": 416,
+      "flat": 4.4709,
+      "last": 0.5129,
+      "rolling3": 0.8417,
+      "anchored": 3.3658,
+      "first_model": 0.7283,
+      "forecast": 0.486
+    },
+    "silverstone-2025": {
+      "laps": 280,
+      "flat": 1.5796,
+      "last": 0.5411,
+      "rolling3": 0.794,
+      "anchored": 1.3069,
+      "first_model": 0.7865,
+      "forecast": 0.5687
+    },
+    "mexico-2025": {
+      "laps": 910,
+      "flat": 0.4429,
+      "last": 0.3268,
+      "rolling3": 0.3077,
+      "anchored": 0.4883,
+      "first_model": 0.2953,
+      "forecast": 0.3067
+    },
+    "yas-2025": {
+      "laps": 941,
+      "flat": 0.5245,
+      "last": 0.3071,
+      "rolling3": 0.3098,
+      "anchored": 0.5204,
+      "first_model": 0.3094,
+      "forecast": 0.2965
+    },
+    "melbourne-2026": {
+      "laps": 591,
+      "flat": 0.762,
+      "last": 0.49,
+      "rolling3": 0.5146,
+      "anchored": 0.7931,
+      "first_model": 0.5141,
+      "forecast": 0.4867
+    },
+    "shanghai-2026": {
+      "laps": 432,
+      "flat": 0.5409,
+      "last": 0.3959,
+      "rolling3": 0.3963,
+      "anchored": 0.5511,
+      "first_model": 0.3715,
+      "forecast": 0.3718
+    },
+    "miami-2026": {
+      "laps": 499,
+      "flat": 0.495,
+      "last": 0.3956,
+      "rolling3": 0.3709,
+      "anchored": 0.5232,
+      "first_model": 0.3574,
+      "forecast": 0.3761
+    },
+    "spa-2026": {
+      "laps": 462,
+      "flat": 0.5168,
+      "last": 0.395,
+      "rolling3": 0.3749,
+      "anchored": 0.5098,
+      "first_model": 0.3525,
+      "forecast": 0.3768
+    }
+  },
+  "all": {
+    "laps": 4531,
+    "flat": 0.9642,
+    "last": 0.3954,
+    "rolling3": 0.4365,
+    "anchored": 0.8615,
+    "first_model": 0.4168,
+    "forecast": 0.3817
+  },
+  "dry": {
+    "laps": 3916,
+    "flat": 0.5769,
+    "last": 0.3773,
+    "rolling3": 0.3803,
+    "anchored": 0.5971,
+    "first_model": 0.3712,
+    "forecast": 0.3632
+  },
+  "wet": {
+    "laps": 615,
+    "flat": 3.4301,
+    "last": 0.511,
+    "rolling3": 0.7941,
+    "anchored": 2.5456,
+    "first_model": 0.707,
+    "forecast": 0.4999
+  },
+  "compounds": {
+    "HARD": {
+      "laps": 2079,
+      "flat": 0.5643,
+      "last": 0.3719,
+      "rolling3": 0.3739,
+      "anchored": 0.5694,
+      "first_model": 0.3642,
+      "forecast": 0.3584
+    },
+    "INTER": {
+      "laps": 615,
+      "flat": 3.4301,
+      "last": 0.511,
+      "rolling3": 0.7941,
+      "anchored": 2.5456,
+      "first_model": 0.707,
+      "forecast": 0.4999
+    },
+    "MEDIUM": {
+      "laps": 1177,
+      "flat": 0.5597,
+      "last": 0.3647,
+      "rolling3": 0.3684,
+      "anchored": 0.6332,
+      "first_model": 0.3665,
+      "forecast": 0.3516
+    },
+    "SOFT": {
+      "laps": 660,
+      "flat": 0.6473,
+      "last": 0.4168,
+      "rolling3": 0.4215,
+      "anchored": 0.6199,
+      "first_model": 0.4018,
+      "forecast": 0.3988
+    }
+  }
+}

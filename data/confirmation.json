@@ -1,0 +1,85 @@
+{
+  "events": {
+    "montreal-2024": {
+      "laps": 402,
+      "flat": 3.4584,
+      "last": 0.8072,
+      "rolling3": 1.1835,
+      "anchored": 2.8823,
+      "first_model": 1.1468,
+      "forecast": 0.781
+    },
+    "silverstone-2024": {
+      "laps": 665,
+      "flat": 1.4704,
+      "last": 1.1267,
+      "rolling3": 1.4152,
+      "anchored": 1.5038,
+      "first_model": 1.3818,
+      "forecast": 1.162
+    },
+    "monza-2024": {
+      "laps": 771,
+      "flat": 0.6565,
+      "last": 0.393,
+      "rolling3": 0.3808,
+      "anchored": 0.7066,
+      "first_model": 0.3782,
+      "forecast": 0.37
+    },
+    "sakhir-2024": {
+      "laps": 751,
+      "flat": 0.5363,
+      "last": 0.2959,
+      "rolling3": 0.2759,
+      "anchored": 0.5052,
+      "first_model": 0.2708,
+      "forecast": 0.2808
+    },
+    "barcelona-2024": {
+      "laps": 1007,
+      "flat": 0.6945,
+      "last": 0.4402,
+      "rolling3": 0.4255,
+      "anchored": 0.627,
+      "first_model": 0.3994,
+      "forecast": 0.4081
+    },
+    "budapest-2024": {
+      "laps": 969,
+      "flat": 0.7158,
+      "last": 0.3946,
+      "rolling3": 0.4259,
+      "anchored": 0.7523,
+      "first_model": 0.4205,
+      "forecast": 0.3886
+    }
+  },
+  "all": {
+    "laps": 4565,
+    "flat": 1.023,
+    "last": 0.5311,
+    "rolling3": 0.6043,
+    "anchored": 0.9733,
+    "first_model": 0.5881,
+    "forecast": 0.5192
+  },
+  "wet": {
+    "laps": 490,
+    "flat": 3.198,
+    "last": 0.9096,
+    "rolling3": 1.2899,
+    "anchored": 2.7737,
+    "first_model": 1.2926,
+    "forecast": 0.8939
+  },
+  "dry": {
+    "laps": 4075,
+    "flat": 0.7615,
+    "last": 0.4856,
+    "rolling3": 0.5219,
+    "anchored": 0.7569,
+    "first_model": 0.5034,
+    "forecast": 0.4742
+  }
+}
