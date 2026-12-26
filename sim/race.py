@@ -1,13 +1,16 @@
 """The race environment (a Mesa model): cars moving round Silverstone, pit stops, crashes, the safety car, and the 12 agents."""
 import json
 import math
+from random import Random
 from dataclasses import dataclass, field
 
 import mesa
 
 from sim.driver import DriverAgent, tyre_word
 from sim.messages import EVERYONE, MessageBoard
-from sim.model import DATA, PACE_SPREAD, WEAR_LEVELS, LapModel
+from sim.model import ALL_TYRES, DATA, PACE_SPREAD, WEAR_LEVELS, LapModel
+from sim.pitwall import BASE_SERVICE, PROFILES, VSC_LOSS
+from sim.search import PitState, plan_stops
 from sim.strategist import StrategistAgent
 from sim.track import PIT_BOX_M, PIT_ENTRY_M, PIT_EXIT_M, Track
 
@@ -39,6 +42,9 @@ class Car:
     tyre: str
     dist: float                # metres from the start line, over the whole race
     used: set = field(default_factory=set)
+    stock: dict = field(default_factory=dict)
+    pit_log: list = field(default_factory=list)
+    traffic_loss: float = 0.0
     age: int = 0               # laps done on the current tyres
     stops: int = 0
     laps_done: int = 0
@@ -68,7 +74,13 @@ class Race(mesa.Model):
         self.scenario_name = scenario
         super().__init__(rng=seed)
         self.seed = seed
-        self.model = LapModel()
+        if type(track_c) is not int or not 15 <= track_c <= 55:
+            raise ValueError("Track temperature must be 15 to 55 degrees C")
+        self.track_c = track_c
+        self.model = LapModel(track_c=track_c, setup=PROFILES["standard"])
+        self.weather_rng = Random(f"{seed}:weather")
+        self.lap_noise = {}
+        self.reference_model = LapModel(track_c=32, setup=PROFILES["standard"])
         self.track = Track()
         self.board = MessageBoard()
         self.total_laps = self.model.laps
@@ -92,6 +104,12 @@ class Race(mesa.Model):
         self.rain_lap = 0
 
         teams = json.loads((DATA / "teams.json").read_text())
+        self.profiles = {team["name"]: "standard" for team in teams}
+        if profiles:
+            if set(profiles) - self.profiles.keys() or not all(p in PROFILES for p in profiles.values()):
+                raise ValueError("Unknown team or setup")
+            self.profiles.update(profiles)
+        self.team_models = {team: LapModel(track_c=track_c, setup=PROFILES[p]) for team, p in self.profiles.items()}
         drivers = [(team, d) for team in teams for d in team["drivers"]]
         mean_offset = sum(self.model.driver_offsets[d["code"]] for _, d in drivers) / len(drivers)
         self.cars = {}
@@ -100,6 +118,12 @@ class Race(mesa.Model):
                       pace=PACE_SPREAD * (self.model.driver_offsets[d["code"]] - mean_offset),
                       wear=WEAR_LEVELS[d["wear_level"]], tyre=d["start_tyre"],
                       dist=-GRID_GAP_M * (len(self.cars) + 1), used={d["start_tyre"]})
+            setup = self.team_models[car.team].setup
+            car.pace += setup.pace
+            # Available after the starting set has been fitted.
+            car.stock = dict(zip(ALL_TYRES, (1, 2, setup.hard_spares, 1, 2)))
+            noise = Random(f"{seed}:lap:{car.code}")
+            self.lap_noise[car.code] = [noise.gauss(0.0, self.model.noise) for _ in range(self.total_laps + 1)]
             car.lap_target = self.target_lap_time(car, 1)
             self.cars[car.code] = car
         self.drivers = {code: DriverAgent(self, car) for code, car in self.cars.items()}
@@ -123,15 +147,24 @@ class Race(mesa.Model):
         racing = [c for c in self.cars.values() if c.state in ("RUNNING", "PIT")]
         return max(racing, key=lambda c: c.dist, default=None)
 
-    def stop_loss(self, lap):
-        """Seconds lost by a stop at the end of `lap`: cheaper while the safety car is out."""
-        if self.flag == "SAFETY_CAR" and lap < self.safety_car_until:
-            return self.model.safety_car_pit_loss
-        return self.model.pit_loss
+    def stop_loss(self, lap, car=None):
+        loss = self.model.pit_loss
+        if lap < self.safety_car_until:
+            if self.flag == "SAFETY_CAR":
+                loss = self.model.safety_car_pit_loss
+            elif self.flag == "VSC":
+                loss = VSC_LOSS
+        return loss + (self.team_models[car.team].setup.service - BASE_SERVICE if car else 0)
+
+    def reference_plan(self, car):
+        """Neutral, 32 °C dry grid. No private car wear is given to the planner."""
+        state = PitState(1, car.tyre, 1, frozenset(car.used), (1, 2, 1, 1, 2))
+        return plan_stops(self.reference_model, state, self.total_laps, self.model.pit_loss).stops[0]
 
     def target_lap_time(self, car, lap):
-        t = self.model.lap_time(car.tyre, car.age + 1, lap, car.wear, car.pace, self.rain) + self.random.gauss(0.0, self.model.noise)
-        return t + (FIRST_LAP_EXTRA_S if lap == 1 else 0.0)
+        model = self.team_models[car.team]
+        t = model.lap_time(car.tyre, car.age + 1, lap, car.wear, car.pace, self.rain)
+        return t + self.lap_noise[car.code][lap] + car.traffic_loss + (FIRST_LAP_EXTRA_S if lap == 1 else 0.0)
 
     def racing_order(self):
         return sorted((c for c in self.cars.values() if c.state in ("RUNNING", "PIT")), key=lambda c: -c.dist)
