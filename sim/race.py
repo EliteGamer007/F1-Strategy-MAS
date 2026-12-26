@@ -18,7 +18,6 @@ DT = 0.2                  # simulated seconds per step
 GRID_GAP_M = 8.0
 FOLLOW_GAP_M = 8.0        # closest a car can follow another when it cannot pass
 SAFETY_CAR_GAP_M = 40.0   # cars line up this far apart behind the safety car
-STOP_S = 2.5              # time stationary in the pit box
 BOX_RESET_S = 3.0         # the crew needs this long to get ready for the second car in the same box
 FIRST_LAP_EXTRA_S = 3.0   # standing start
 CHECKPOINT_M = 100.0      # timing points used for the gaps
@@ -85,7 +84,7 @@ class Race(mesa.Model):
         self.board = MessageBoard()
         self.total_laps = self.model.laps
         self.pit_entry_m = PIT_ENTRY_M
-        self.box_turnaround_s = STOP_S + BOX_RESET_S
+        self.box_turnaround_s = BASE_SERVICE + BOX_RESET_S
         self.clock = 0.0
         self.started = False
         self.over = False
@@ -362,12 +361,14 @@ class Race(mesa.Model):
             car.in_pit, car.state, car.lap_clean = True, "PIT", False
             lap_time = car.lap_target * (self.model.safety_car_factor if self.flag == "SAFETY_CAR" else 1.0)
             normal = self.track.segment_time(PIT_ENTRY_M, self.track.pit_length, lap_time)
-            car.pit_speed = self.track.pit_length / (normal + self.stop_loss(car.laps_done + 1) - STOP_S)
+            car.pit_speed = self.track.pit_length / (normal + self.stop_loss(car.laps_done + 1) - BASE_SERVICE)
             self.post("Timing screen", f"{car.name} came into the pit lane for new tyres.", pit_entry=car.code)
         elif car.in_pit and not car.stopped_in_box and self.passes(car, before, after, PIT_BOX_M):
             after = math.floor((after - PIT_BOX_M) / self.track.length) * self.track.length + PIT_BOX_M
             wait = max(0.0, self.box_free_at.get(car.team, 0.0) - self.clock)
-            car.stop_left = wait + STOP_S
+            service = self.team_models[car.team].setup.service
+            car.stop_left = wait + service
+            car.pit_log.append({"lap": car.laps_done, "tyre": car.pit_tyre, "wait": wait, "service": service})
             car.stopped_in_box = True
             self.box_free_at[car.team] = self.clock + car.stop_left + BOX_RESET_S
         elif car.in_pit and car.stopped_in_box and self.passes(car, before, after, PIT_EXIT_M):
@@ -380,6 +381,9 @@ class Race(mesa.Model):
 
     def change_tyres(self, car):
         old = car.tyre
+        if car.stock.get(car.pit_tyre, 0) <= 0:
+            raise ValueError("Strategist requested unavailable tyres")
+        car.stock[car.pit_tyre] -= 1
         car.tyre, car.age, car.pit_tyre = car.pit_tyre, 0, None
         car.used.add(car.tyre)
         car.stops += 1
