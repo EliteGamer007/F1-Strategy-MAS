@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import RaceStudy from "@/components/RaceStudy";
 import PitWall, { setups } from "@/components/PitWall";
 import RadioFeed from "@/components/RadioFeed";
 import TimingTower from "@/components/TimingTower";
@@ -11,7 +12,7 @@ const TEAMS = ["McLaren", "Ferrari", "Red Bull", "Mercedes"];
 const SPEEDS = [0.5, 1, 2, 4];
 
 export default function RaceScreen() {
-  const { track, state, feed, connected } = useRace();
+  const { track, state, feed, connected, studies } = useRace();
   const teamColors = useMemo(
     () => Object.fromEntries((state?.cars ?? []).map((car) => [car.team, car.color])),
     [state?.cars],
@@ -119,6 +120,7 @@ export default function RaceScreen() {
         </select>
         <button className={control} disabled={!ready} onClick={() => run("plan " + driver)}>View plan</button>
         <button className={control} disabled={!ready} onClick={() => run("why " + driver)}>Why change?</button>
+        {studies.length > 0 && <RaceStudy studies={studies} driver={driver} control={control} />}
         <button className={control} disabled={!active || !state.cars.some(c => c.code === driver && ["RUNNING","PIT"].includes(c.state))}
           onClick={() => confirm ? run("crash " + driver) : setConfirm(true)}>
           {confirm ? "Confirm retirement of " + driver : "Simulate crash"}
