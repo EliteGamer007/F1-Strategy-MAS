@@ -194,3 +194,38 @@ def test_weather_updates_between_labels_and_forecast_settles():
     assert r.rain_forecast(20) == pytest.approx(0.35, abs=0.051)
     r.stop_rain()
     assert r.rain_forecast(3) == 0
+
+
+def test_incomplete_stop_is_not_shown_as_fitted():
+    r = Race()
+    c = r.cars["ANT"]
+    c.pit_log.append({"lap": 1, "tyre": "HARD"})
+    assert not r.strategists[c.team].readout(c)["stops"]
+
+
+def test_plan_reports_no_spares_and_weather_sensitivity():
+    engine = Engine()
+    c = engine.race.cars["RUS"]
+    c.used.add("MEDIUM")
+    c.stock = dict.fromkeys(c.stock, 0)
+    assert "No available compound" in engine.command("plan RUS")
+    engine.race.start_rain()
+    assert "Wetness sensitivity" in engine.command("plan RUS")
+
+
+def test_drizzle_is_a_stable_intermediate_scenario():
+    e = Engine()
+    e.command("start")
+    assert "drizzle" in e.command("rain damp")
+    r = e.race
+    for _ in range(650):
+        r.step()
+    assert r.rain == pytest.approx(0.35)
+    assert r.strategists["Mercedes"].plan["RUS"][1] == "INTER"
+    for _ in range(3500):
+        r.step()
+        if any(c.tyre == "INTER" for c in r.cars.values()):
+            break
+    assert any(c.tyre == "INTER" for c in r.cars.values())
+    e.command("rain stop")
+    assert r.rain_target == 0
