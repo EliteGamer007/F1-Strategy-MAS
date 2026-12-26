@@ -44,9 +44,11 @@ class DriverAgent(mesa.Agent):
             self.said.add(("drying", car.stops))
             self.say("INFO", "The track is drying and my wet tyres are losing grip.", drying=True)
 
-        if race.flag == "SAFETY_CAR" and ("safety car", race.safety_car_count) not in self.said and car.pit_tyre is None:
-            self.said.add(("safety car", race.safety_car_count))
-            self.say("REQUEST", "The safety car is out. Should I come in for new tyres now?")
+        caution = (race.flag, race.safety_car_count, race.vsc_count)
+        if race.flag in ("SAFETY_CAR", "VSC") and caution not in self.said and car.pit_tyre is None:
+            self.said.add(caution)
+            message = "Virtual safety car." if race.flag == "VSC" else "The safety car is out."
+            self.say("REQUEST", f"{message} Should I come in for new tyres now?")
 
         ahead = race.car_ahead(car)
         if car.stuck_s > STUCK_S and ahead and ("stuck", car.laps_done // 3) not in self.said:

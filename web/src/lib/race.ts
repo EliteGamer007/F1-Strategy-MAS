@@ -27,7 +27,7 @@ export type Car = {
 export type RaceState = {
   lap: number;
   total_laps: number;
-  flag: "GREEN" | "YELLOW" | "SAFETY_CAR" | "CHEQUERED";
+  flag: "GREEN" | "YELLOW" | "VSC" | "SAFETY_CAR" | "CHEQUERED";
   started: boolean;
   running: boolean;
   over: boolean;

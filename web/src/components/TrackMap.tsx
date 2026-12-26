@@ -72,7 +72,7 @@ function draw(canvas: HTMLCanvasElement, track: Track, box: ReturnType<typeof bo
   ctx.fillRect(garage.x - 5, garage.y - 5, 10, 10);
 
   // Track surface, in the style of the F1-Telemetry-Analysis track map
-  if (state.flag === "SAFETY_CAR") stroke(circuit, true, "rgba(250,204,21,0.25)", 34);
+  if (state.flag === "SAFETY_CAR" || state.flag === "VSC") stroke(circuit, true, "rgba(250,204,21,0.25)", 34);
   stroke(circuit, true, "#1c1c1c", 22);
   stroke(circuit, true, "#2e2e2e", 16);
   stroke(circuit, true, "#3c3c3c", 10);
@@ -173,6 +173,7 @@ function Legend() {
 
 const BANNERS: Partial<Record<RaceState["flag"], [string, string]>> = {
   YELLOW: ["YELLOW FLAG", "A car has crashed: drivers slow down near it"],
+  VSC: ["VIRTUAL SAFETY CAR", "Reduced speed. No passing. Estimated pit loss falls to 14 s before crew adjustments."],
   SAFETY_CAR: ["SAFETY CAR", "Everyone slows down and follows in a line. No overtaking."],
   CHEQUERED: ["FINISH FLAG", "The race is ending"],
 };

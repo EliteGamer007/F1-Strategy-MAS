@@ -266,8 +266,9 @@ class StrategistAgent(mesa.Agent):
                 for own in self.cars:
                     self.duel(own, rival, rival_pitted=True, because=f"{rival.name} just came in for new tyres.")
         elif msg.data.get("safety_car") is not None:
-            because = ("The safety car makes a tyre stop much cheaper." if msg.data["safety_car"]
-                       else "The safety car has gone in, so tyre stops cost the normal time again.")
+            flag = "The virtual safety car" if msg.data.get("virtual") else "The safety car"
+            because = (f"{flag} makes a tyre stop cheaper." if msg.data["safety_car"]
+                       else "Green flag. Tyre stops cost the normal time again.")
             for own in self.cars:
                 self.replan(own, because, "incident")
         elif "rain" in msg.data:

@@ -88,10 +88,11 @@ class Race(mesa.Model):
         self.clock = 0.0
         self.started = False
         self.over = False
-        self.flag = "GREEN"          # GREEN, YELLOW, SAFETY_CAR or CHEQUERED
+        self.flag = "GREEN"          # GREEN, YELLOW, VSC, SAFETY_CAR or CHEQUERED
         self.yellow = None
         self.safety_car_until = 0
         self.safety_car_count = 0
+        self.vsc_count = 0
         self.crash_marks = []
         self.box_free_at = {}
         self.first_checkpoint = {}
@@ -238,6 +239,9 @@ class Race(mesa.Model):
         if manual or len(self.crash_marks) >= 2:
             self.deploy_safety_car()
             return f"{car.name} crashed. " + ("Safety car deployed." if self.flag == "SAFETY_CAR" else "No cars are left racing.")
+        if self.flag in ("VSC", "SAFETY_CAR"):
+            return f"{car.name} crashed under caution."
+        self.cancel_passes()
         self.flag = "YELLOW"
         self.yellow = {"at": car.dist % self.track.length, "until": self.clock + self.model.base}
         self.post("Race control", f"Yellow flag near Turn {corner}: drivers must slow down there.")
@@ -283,11 +287,29 @@ class Race(mesa.Model):
         self.rain_label = label
         self.post("Race control", "The track is dry again." if label == "dry" else f"The rain is now {label} and {self.rain_trend()}.", rain=label)
 
+    def cancel_passes(self):
+        for car in self.cars.values():
+            if car.passing:
+                rival = self.cars[car.passing["rival"]]
+                self.post("Timing screen", f"{rival.name} holds on as {car.name} ends the attack under caution.")
+                car.passing = None
+
+    def deploy_vsc(self):
+        if not self.started or self.over or self.flag != "GREEN":
+            return "Virtual safety car requires a green race."
+        self.cancel_passes()
+        self.vsc_count += 1
+        self.flag = "VSC"
+        self.safety_car_until = self.lap + 2
+        self.post("Race control", "Virtual safety car. Hold the gaps, no overtaking.", safety_car=True, virtual=True)
+        return "Virtual safety car deployed."
+
     def deploy_safety_car(self):
         leader = self.leader()
         if leader is None:
             return  # nobody left on track
         self.yellow = None
+        self.cancel_passes()
         self.safety_car_count += 1
         self.safety_car_until = leader.laps_done + 1 + self.model.safety_car_laps
         if self.flag != "SAFETY_CAR":
@@ -305,9 +327,9 @@ class Race(mesa.Model):
             self.flag, self.yellow = "GREEN", None
             self.post("Race control", "Track clear: green flag, racing as normal.")
         leader = self.leader()
-        if self.flag == "SAFETY_CAR" and leader and leader.laps_done >= self.safety_car_until:
+        if self.flag in ("SAFETY_CAR", "VSC") and leader and leader.laps_done >= self.safety_car_until - 1:
             self.flag = "GREEN"
-            self.post("Race control", "The safety car is coming in. Racing starts again!", safety_car=False)
+            self.post("Race control", "Green flag. Racing starts again!", safety_car=False)
         if not any(c.state in ("RUNNING", "PIT") for c in self.cars.values()):
             self.over = True
             self.post("Race control", self.summary())
@@ -342,6 +364,8 @@ class Race(mesa.Model):
             return car.pit_speed
         d = car.dist % self.track.length
         speed = self.track.lap_integral / car.lap_target * self.track.speed_weight_at(d)
+        if self.flag == "VSC":
+            return self.track.lap_integral / (self.model.base * 1.3) * self.track.speed_weight_at(d)
         if self.flag == "SAFETY_CAR":
             ahead = self.car_ahead(car)
             catching_up = ahead is not None and not ahead.in_pit and ahead.dist - car.dist > SAFETY_CAR_GAP_M + 20
@@ -367,6 +391,8 @@ class Race(mesa.Model):
         if not car.in_pit and car.pit_tyre and self.passes(car, before, after, PIT_ENTRY_M):
             car.in_pit, car.state, car.lap_clean = True, "PIT", False
             lap_time = car.lap_target * (self.model.safety_car_factor if self.flag == "SAFETY_CAR" else 1.0)
+            if self.flag == "VSC":
+                lap_time = self.model.base * 1.3
             normal = self.track.segment_time(PIT_ENTRY_M, self.track.pit_length, lap_time)
             car.pit_speed = self.track.pit_length / (normal + self.stop_loss(car.laps_done + 1) - BASE_SERVICE)
             self.post("Timing screen", f"{car.name} came into the pit lane for new tyres.", pit_entry=car.code)
