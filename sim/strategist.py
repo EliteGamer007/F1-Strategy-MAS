@@ -1,4 +1,6 @@
 """Strategist agent: plans tyre stops with A*, estimates rival tyre wear with Bayes' rule, decides close fights with minimax."""
+import math
+
 import mesa
 import numpy as np
 
@@ -39,6 +41,8 @@ class StrategistAgent(mesa.Agent):
         model.board.join(self.name, team)
         self.wear = {c.code: 1.0 for c in cars}             # own cars: NORMAL until a driver reports otherwise
         self.plan = {}                                      # next stop (lap, tyre) or None
+        self.grid_plan = {}
+        self.reference = {}
         self.planned_lap = {}                               # (code, stops) -> first planned stop lap of that stint
         self.called_in = {}                                 # code -> lap we told the driver to come in
         self.skipped_for_box = {}                           # code -> lap we chose not to stop on (teammate in the box)
@@ -53,6 +57,8 @@ class StrategistAgent(mesa.Agent):
         self.announced = False
         for car in cars:
             self.set_plan(car, self.best_plan(car).stops)
+            self.grid_plan[car.code] = self.plan[car.code]
+            self.reference[car.code] = model.reference_plan(car)
 
     # ------------------------------------------------------------------ planning
     def locked(self, car):
@@ -98,23 +104,29 @@ class StrategistAgent(mesa.Agent):
                           first=first, rejoin=traffic)
 
     def cost_keeping(self, car, stop):
-        """Predicted time if we keep the current next stop instead of the new best plan."""
-        race, model = self.model, self.model.model
-        s = self.start_state(car)
-        if stop is None or not s.lap <= stop[0] < race.total_laps:
-            return float("inf")
-        time = 0.0
-        for lap in range(s.lap + 1, stop[0] + 1):
-            s = PitState(lap, s.tyre, s.age + 1, s.used)
-            time += model.lap_time(s.tyre, s.age, lap, self.wear[car.code], car.pace, race.rain_forecast(lap))
-        lap = stop[0] + 1
-        time += race.stop_loss(stop[0]) + model.lap_time(stop[1], 1, lap, self.wear[car.code], car.pace, race.rain_forecast(lap))
-        s = PitState(lap, stop[1], 1, s.used | {stop[1]})
+        """Force this first stop (or stay out to the flag), then optimise the remaining stints."""
         try:
-            return time + plan_stops(model, s, race.total_laps, race.stop_loss, self.wear[car.code], car.pace,
-                                     rain=race.rain_forecast).cost
+            return self.best_plan(car, first=stop).cost
         except ValueError:
-            return float("inf")
+            return math.inf
+
+    def readout(self, car):
+        race = self.model
+        lap = car.laps_done + 1
+        plan = self.plan[car.code]
+        available = car.state == "RUNNING" and lap < race.total_laps and not self.locked(car)
+        traffic = self.rejoin(car, lap) if available else Rejoin()
+        wait = self.box_wait(car) if available else 0
+        return {
+            "reference": self.reference[car.code], "grid": self.grid_plan[car.code],
+            "stops": [(p["lap"], p["tyre"]) for p in car.pit_log[:car.stops]],
+            "lap": min(lap, race.total_laps), "stock": dict(car.stock), "service": self.pace_model.setup.service,
+            "wear": round(self.pace_model.wear_pct(car.tyre, car.age, self.wear[car.code]) * 100),
+            "warmup": round(self.pace_model.warmup(plan[1]), 2) if plan and available else None,
+            "loss": round(race.stop_loss(lap, car) + wait, 1) if available else None,
+            "queue": round(wait, 1), "traffic": traffic.behind, "penalty": traffic.penalty,
+            "forecast": round(race.rain_forecast(min(lap + 1, race.total_laps)) * 100),
+        }
 
     def set_plan(self, car, stops):
         self.plan[car.code] = stops[0] if stops else None
@@ -134,7 +146,11 @@ class StrategistAgent(mesa.Agent):
         saving = self.cost_keeping(car, old) - best.cost
         if saving < gain:
             return
-        detail = f"A* checked {best.expanded} plans in {best.ms:.0f} ms; the new plan is {saving:.1f} s faster."
+        reason = f"Forecast gain {saving:.2f} s." if math.isfinite(saving) else "Previous stop no longer available."
+        detail = f"A* checked {best.expanded} states. {reason}"
+        traffic = self.rejoin(car, car.laps_done + 1)
+        if traffic.behind:
+            detail += f" Rejoining behind {traffic.behind} costs an estimated {traffic.penalty:.1f} s."
         self.change_plan(car, new, because, cause, detail)
 
     def change_plan(self, car, new, because, cause, detail):
