@@ -46,3 +46,16 @@ def test_commands_explain_mistakes_instead_of_failing():
     assert "Piastri" in e.command("status")
     assert e.command("restart 7").startswith("New race on the grid (seed 7)")
     assert not e.race.started and e.speed == 1
+
+def test_incident_scenario_is_opt_in_and_restart_preserves_it():
+    e = Engine(1)
+    assert e.state().get("scenario") == "standard"
+    assert "New race" in e.command("restart 7 incidents")
+    assert sum(c.crash_at is not None for c in e.race.cars.values()) == 2
+    e.command("restart")
+    assert e.state()["scenario"] == "incidents" and e.seed == 7
+    for bad in ["restart 7 unknown", "restart 7 standard extra", "restart -1", "restart 999999999999999"]:
+        assert "Usage" in e.command(bad)
+        assert e.state()["scenario"] == "incidents"
+    e.command("restart 0 standard")
+    assert e.seed == 0 and all(c.crash_at is None for c in e.race.cars.values())

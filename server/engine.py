@@ -5,6 +5,7 @@ import queue
 from sim.driver import tyre_word
 from sim.messages import DecisionChange, to_json
 from sim.race import DT, Race
+from sim.pitwall import PROFILES
 from sim.strategist import describe
 
 REAL_TIME_SCALE = 8   # at speed x1, 8 race seconds pass every real second (a lap takes about 12 s)
@@ -20,7 +21,9 @@ HELP = """Commands:
   status            running order, tyres, gaps and each car's next tyre stop
   plan <driver>     the strategist's plan for that car, and how A* and UCS found it
   why <driver>      why that car's plan last changed
-  restart [seed]    start again from the grid (same seed = same race)
+  vsc               deploy a two-lap virtual safety car
+  restart [seed] [standard|incidents] [15-55] [McLaren Ferrari RedBull Mercedes]
+                    optional setups: standard, protect, attack, cold, slow, scrubbed
   help              this list
   quit              close the app"""
 
@@ -32,9 +35,9 @@ class Engine:
         self.loop = None
         self.restart(seed)
 
-    def restart(self, seed):
+    def restart(self, seed, scenario="standard", track_c=32, profiles=None):
         self.seed = seed
-        self.race = Race(seed)
+        self.race = Race(seed, scenario=scenario, track_c=track_c, profiles=profiles)
         self.running = False
         self.speed = 1
         self.sent = 0
@@ -69,8 +72,10 @@ class Engine:
     def state(self):
         race = self.race
         return {"lap": race.lap, "total_laps": race.total_laps, "flag": race.flag, "started": race.started,
-                "running": self.running, "over": race.over, "speed": self.speed, "seed": self.seed,
+                "running": self.running, "over": race.over, "speed": self.speed, "seed": self.seed, "scenario": race.scenario_name,
                 "rain": {"level": round(race.rain, 2), "label": race.rain_label, "trend": race.rain_trend()},
+                "track_c": race.track_c, "profiles": race.profiles,
+                "pitwall": {c.code: race.strategists[c.team].readout(c) for c in race.cars.values()},
                 "cars": race.standings(), "crashes": race.crash_marks, "safety_car": race.safety_car_xy()}
 
     # ------------------------------------------------------------------ commands
@@ -101,11 +106,21 @@ class Engine:
                 return "Usage: speed 0.5, speed 1, speed 2 or speed 4"
             self.speed = float(value)
             return f"Race speed is now x{value}."
+        if name == "vsc":
+            return self.race.deploy_vsc()
         if name == "restart":
-            if args and not args[0].isdigit():
-                return "Usage: restart [seed], for example: restart 7"
-            self.restart(int(args[0]) if args else self.seed)
-            return f"New race on the grid (seed {self.seed}). Type 'start' when ready."
+            scenario = args[1].lower() if len(args) >= 2 else self.race.scenario_name
+            seed = args[0] if args else str(self.seed)
+            temp = args[2] if len(args) >= 3 else str(self.race.track_c)
+            if (len(args) not in (0, 1, 2, 3, 7) or scenario not in ("standard", "incidents")
+                    or not seed.isascii() or not seed.isdecimal() or len(seed) > 9
+                    or not temp.isascii() or not temp.isdecimal() or len(temp) > 2 or not 15 <= int(temp) <= 55
+                    or any(key not in PROFILES for key in args[3:])):
+                return "Usage: restart [seed 0-999999999] [standard|incidents] [15-55 °C] [four team setups]"
+            teams = ("McLaren", "Ferrari", "Red Bull", "Mercedes")
+            profiles = dict(zip(teams, args[3:])) if len(args) == 7 else self.race.profiles
+            self.restart(int(seed), scenario, int(temp), profiles)
+            return f"New race on the grid (seed {self.seed}). Press Start when ready."
         if name == "status":
             return self.status()
         if name == "rain":
