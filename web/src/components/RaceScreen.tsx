@@ -157,7 +157,7 @@ export default function RaceScreen() {
       </div>}
       {state && <PitWall state={state} driver={driver} />}
       <main className="grid min-h-[420px] flex-1 grid-rows-[22rem_24rem_24rem] gap-3 min-[1100px]:grid-cols-[340px_minmax(0,1fr)_344px] min-[1100px]:grid-rows-[minmax(420px,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)_420px]">
-          <TimingTower cars={state?.cars ?? []} />
+          <TimingTower cars={state?.cars ?? []} driver={driver} onSelect={selectDriver} />
         {track && state ? (
           <TrackMap track={track} state={state} />
         ) : (

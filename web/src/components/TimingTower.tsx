@@ -24,10 +24,10 @@ function Status({ car }: { car: Car }) {
   return null;
 }
 
-export default function TimingTower({ cars }: { cars: Car[] }) {
+export default function TimingTower({ cars, driver, onSelect }: { cars: Car[]; driver: string; onSelect: (code: string) => void }) {
   return (
     <section className="flex min-h-0 flex-col rounded-xl border border-white/10 bg-neutral-900/70">
-      <h2 className="border-b border-white/10 px-4 py-2.5 text-sm font-bold tracking-wide text-neutral-300">TIMING TOWER</h2>
+      <h2 className="border-b border-white/10 px-4 py-2.5 text-sm font-bold tracking-wide text-neutral-300">TIMING TOWER <span className="float-right text-xs font-normal tracking-normal text-neutral-400">Select a driver</span></h2>
       <div className="grid grid-cols-[28px_1fr_92px_74px] gap-x-2 px-3 pt-2 text-[11px] font-semibold uppercase text-neutral-500">
         <span>Pos</span>
         <span>Driver</span>
@@ -36,9 +36,13 @@ export default function TimingTower({ cars }: { cars: Car[] }) {
       </div>
       <ol className="flex-1 overflow-y-auto px-2 pb-2">
         {cars.map((car) => (
-          <li
-            key={car.code}
-            className={`mt-1.5 rounded-lg border px-2 py-2 transition-colors ${
+          <li key={car.code}>
+            <button
+            aria-pressed={driver === car.code}
+            aria-label={"Inspect " + car.name}
+            onClick={() => onSelect(car.code)}
+            style={driver === car.code ? { borderColor: car.color } : undefined}
+            className={`block w-full text-left mt-1.5 rounded-lg hover:bg-white/10 border px-2 py-2 transition-colors ${
               car.in_pit
                 ? "border-amber-400 bg-amber-400/15"
                 : car.plan_changed
@@ -65,6 +69,7 @@ export default function TimingTower({ cars }: { cars: Car[] }) {
               </span>
               <Status car={car} />
             </div>
+            </button>
           </li>
         ))}
       </ol>
