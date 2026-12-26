@@ -33,6 +33,7 @@ class StrategistAgent(mesa.Agent):
     def __init__(self, model, team, cars):
         super().__init__(model)
         self.team = team
+        self.pace_model = model.team_models[team]
         self.cars = cars
         self.name = f"{team} strategist"
         model.board.join(self.name, team)
@@ -258,7 +259,7 @@ class StrategistAgent(mesa.Agent):
 
     def learn_wear(self, car, data):
         if data["age"] > 0:
-            measured = data["wear"] * self.model.model.tyres[data["tyre"]].life / data["age"]
+            measured = data["wear"] * self.pace_model.tyres[data["tyre"]].life / (data["age"] * self.pace_model.wear_factor(data["tyre"]))
             self.wear[car.code] = min(WEAR_LEVELS.values(), key=lambda level: abs(level - measured))
 
     # ------------------------------------------------------------------ rivals

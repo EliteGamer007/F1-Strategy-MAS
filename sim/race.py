@@ -437,8 +437,8 @@ class Race(mesa.Model):
         self.pass_attempts.add(key)
         defends = self.drivers[ahead.code].defends_against(car, corner)
         car.lap_clean = ahead.lap_clean = False
-        attacker_wear = self.model.wear_pct(car.tyre, car.age, car.wear)
-        defender_wear = self.model.wear_pct(ahead.tyre, ahead.age, ahead.wear)
+        attacker_wear = self.team_models[car.team].wear_pct(car.tyre, car.age, car.wear)
+        defender_wear = self.team_models[ahead.team].wear_pct(ahead.tyre, ahead.age, ahead.wear)
         chance = 0.5 + 0.4 * min(1.0, ahead.lap_target - car.lap_target) + 0.3 * (defender_wear - attacker_wear)
         if defends:
             ahead.lap_target += DEFEND_COST_S

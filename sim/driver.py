@@ -28,7 +28,7 @@ class DriverAgent(mesa.Agent):
         if car.state != "RUNNING":
             return
 
-        wear = race.model.wear_pct(car.tyre, car.age, car.wear)
+        wear = race.team_models[car.team].wear_pct(car.tyre, car.age, car.wear)
         if wear >= 0.7 and ("worn", car.stops) not in self.said:
             self.said.add(("worn", car.stops))
             self.say("INFO", f"My {tyre_word(car.tyre)} tyres are {wear:.0%} worn and I'm getting slower.",
@@ -73,7 +73,7 @@ class DriverAgent(mesa.Agent):
         """Attack only with a clear pace advantage and tyres that are not worn out."""
         race, car = self.model, self.car
         advantage = ahead.lap_target - car.lap_target
-        wear = race.model.wear_pct(car.tyre, car.age, car.wear)
+        wear = race.team_models[car.team].wear_pct(car.tyre, car.age, car.wear)
         if advantage < race.model.overtake_advantage or wear > 0.8:
             return False
         self.say("INFO", f"Attacking {ahead.name} into Turn {corner}: I'm {advantage:.1f} s a lap faster "
@@ -83,7 +83,7 @@ class DriverAgent(mesa.Agent):
     def defends_against(self, attacker, corner):
         """Defend, unless it is a teammate or our tyres are worn out (defending would only cost more time)."""
         race, car = self.model, self.car
-        wear = race.model.wear_pct(car.tyre, car.age, car.wear)
+        wear = race.team_models[car.team].wear_pct(car.tyre, car.age, car.wear)
         if attacker.team == car.team:
             self.say("INFO", f"Letting my teammate {attacker.name} through, he is faster.", defend=False)
             return False
