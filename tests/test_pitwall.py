@@ -63,3 +63,17 @@ def test_traffic_prices_only_the_rejoin_at_risk():
     b.checkpoints[37] += 2
     assert st.rejoin(a, 1).behind is None
     assert blocked - st.cost_keeping(a, (1, "HARD")) == pytest.approx(r.model.traffic_penalty)
+
+
+def test_reverse_acknowledged_wet_call_until_commit_line():
+    r = Race()
+    car = r.cars["LEC"]
+    st = r.strategists[car.team]
+    for dist, expected in [(r.pit_entry_m - 10, "WET"), (200, None)]:
+        car.dist = dist
+        car.pit_tyre = "WET"
+        st.plan[car.code] = (1, "WET")
+        st.called_in[car.code] = 1
+        st.replan(car, "Clear skies", "weather")
+        assert car.pit_tyre == expected
+    assert not any("inf s" in getattr(row, "detail", "") for row in r.board.feed)
