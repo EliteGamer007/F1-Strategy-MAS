@@ -59,7 +59,10 @@ class DriverAgent(mesa.Agent):
         race, car = self.model, self.car
         action = msg.data.get("action")
         if action == "pit":
-            wear = race.model.wear_pct(car.tyre, car.age, car.wear)
+            if (car.state != "RUNNING" or not car.stock.get(msg.data["tyre"]) or
+                    race.strategists[car.team].plan[car.code] != (car.laps_done + 1, msg.data["tyre"])):
+                return
+            wear = race.team_models[car.team].wear_pct(car.tyre, car.age, car.wear)
             if msg.data.get("early") and not msg.data.get("final") and wear < 0.5 and ("push back", car.stops) not in self.said:
                 self.said.add(("push back", car.stops))
                 self.say("REPLY", f"My tyres still feel good ({wear:.0%} worn). I can stay out longer.",

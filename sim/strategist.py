@@ -133,7 +133,7 @@ class StrategistAgent(mesa.Agent):
         self.planned_lap.setdefault((car.code, car.stops), stops[0][0] if stops else None)
 
     def replan(self, car, because, cause, gain=TRIGGERED_GAIN_S):
-        if car.state != "RUNNING" or car.pit_tyre or self.model.flag == "CHEQUERED":
+        if car.state != "RUNNING" or self.model.flag == "CHEQUERED" or (car.pit_tyre and self.locked(car)):
             return
         try:
             best = self.best_plan(car)
@@ -165,6 +165,14 @@ class StrategistAgent(mesa.Agent):
     def change_plan(self, car, new, because, cause, detail):
         race = self.model
         old = self.plan[car.code]
+        move = self.moves.get(car.code)
+        if move and car.stops == move["stops"] and move["intended"] != new:
+            self.cancel_move(car, cause)
+        if car.pit_tyre or self.called_in.get(car.code) == car.laps_done + 1:
+            self.called_in.pop(car.code, None)
+            car.pit_tyre = None
+            if not new or new[0] > car.laps_done + 1:
+                self.radio(car, "Cancel the stop. Stay out.", action="stay")
         self.plan[car.code] = new
         self.planned_lap.setdefault((car.code, car.stops), new[0] if new else None)
         race.board.record(race.lap, self.team, car.name, describe(old), describe(new), because, cause, detail)
@@ -356,65 +364,104 @@ class StrategistAgent(mesa.Agent):
             f"than normal ({p:.0%} likely). Expect him to stop {'early' if faster else 'late'}.", self.team)
 
     def duel(self, car, rival, rival_pitted, because):
-        """Minimax over 'stop now' vs 'stop next lap' against a close rival (undercut / overcut)."""
+        """Minimise full-race regret plus a bounded cost for losing track position."""
         race = self.model
         plan = self.plan[car.code]
-        if car.state != "RUNNING" or car.pit_tyre or plan is None or race.flag in ("SAFETY_CAR", "CHEQUERED"):
+        now = car.laps_done + 1
+        if (car.state != "RUNNING" or car.pit_tyre or self.locked(car) or not plan or race.flag != "GREEN"
+                or plan[0] not in (now, now + 1) or now + 1 >= race.total_laps
+                or rival.team == self.team or rival.state not in ("RUNNING", "PIT")
+                or self.skipped_for_box.get(car.code) == now or car.code in self.moves):
             return
-        if rival.team == self.team or rival.state not in ("RUNNING", "PIT"):
-            return
-        start = self.start_state(car)
-        now = start.lap
         gap = race.gap_between(car, rival)
-        if now >= race.total_laps - 1 or plan[0] > now + 2 or gap is None or abs(gap) > DUEL_GAP_S:
+        if gap is None or abs(gap) > DUEL_GAP_S or (not rival_pitted and len(rival.used) >= 2):
             return
-        if not rival_pitted and len(rival.used) >= 2:
-            return  # the rival does not need to stop, so there is nothing to time against
+        if rival_pitted and rival.laps_done + 1 != now:
+            return
+        # Use an inferred rival compound and public pace, never their actual instructions or wear.
+        rival_wear = self.believed_wear(rival)
+        assumed = PitState(now, rival.tyre, rival.age + now - rival.laps_done,
+                           frozenset(rival.used), (1, 2, 1, 1, 2))
+        prediction = plan_stops(race.model, assumed, race.total_laps, race.stop_loss,
+                                rival_wear, rain=race.rain_forecast)
+        if not rival_pitted and (not prediction.stops or prediction.stops[0][0] > now + 2):
+            return  # their public timing suggests a different pit window
+        rival_next = prediction.stops[0][1] if prediction.stops else "MEDIUM"
+        rival_pace = 0.0
+        recent = [h for h in rival.history if h["clean"]][-3:]
+        if recent:
+            rival_pace = sum(h["time"] - race.model.lap_time(h["tyre"], h["age"], h["lap"], rival_wear)
+                             for h in recent) / len(recent)
 
-        rival_next = "WET" if race.rain_forecast(now + 1) > 0.25 else "HARD" if "HARD" not in rival.used else "MEDIUM"
-        rival_age = rival.age + now - rival.laps_done
-
-        def window(tyre, age, wear, stop_lap, new_tyre):
-            total = 0.0
-            for lap in range(now + 1, now + 4):
-                if lap == stop_lap + 1:
-                    tyre, age = new_tyre, 0
-                    total += race.stop_loss(stop_lap)
-                age += 1
-                total += race.model.lap_time(tyre, age, lap, wear, rain=race.rain_forecast(lap))
+        def window(driver, move, tyre, wear, pace, own):
+            stop = now if move == "PIT" else now + 1
+            model = self.pace_model if own else race.model
+            total = race.stop_loss(stop, driver if own else None)
+            if own:
+                total += self.rejoin(car, stop).penalty
+                if stop == now:
+                    total += wait
+            for lap in range(now + 1, min(race.total_laps, now + 3) + 1):
+                compound = tyre if lap > stop else driver.tyre
+                age = lap - stop if lap > stop else driver.age + lap - driver.laps_done
+                total += model.lap_time(compound, age, lap, wear, pace, race.rain_forecast(lap))
             return total
 
-        def evaluate(ours, theirs):
-            our_time = window(car.tyre, start.age, self.wear[car.code], now if ours == "PIT" else now + 1, plan[1])
-            their_time = window(rival.tyre, rival_age, self.believed_wear(rival), now if theirs == "PIT" else now + 1, rival_next)
-            return gap + their_time - our_time
-
-        move, value, leaves, pruned = minimax_duel(evaluate, rival_moves=("PIT",) if rival_pitted else ("PIT", "STAY"))
-        stop_value = min(v for (ours, _), v in leaves.items() if ours == "PIT")
-        detail = (f"Minimax against {rival.name}: stop now -> {stop_value:+.1f} s, "
-                  f"wait a lap -> {min((v for (o, _), v in leaves.items() if o == 'STAY'), default=float('nan')):+.1f} s "
-                  f"(+ means ahead of {rival.name}); {pruned} option(s) pruned by alpha-beta.")
-        if move == "PIT" and plan[0] > now and self.skipped_for_box.get(car.code) != now:
-            if gap < 0:
-                kind, why = "undercut", f"Undercut {rival.name}: pit now - fresh tyres will get us ahead of them."
-            else:
-                kind, why = "cover", f"Cover {rival.name}'s undercut: pit now to stay ahead."
-            self.change_plan(car, (now, plan[1]), f"{because} {why}", "rival", detail)
-        elif move == "STAY" and plan[0] == now and rival_pitted:
-            kind, why = "overcut", f"Overcut {rival.name}: stay out while they are in the pits - we gain track position."
-            self.change_plan(car, (now + 1, plan[1]), f"{because} {why}", "rival", detail)
-        else:
+        wait = self.box_wait(car)
+        costs = {"PIT": self.cost_keeping(car, (now, plan[1])) + wait,
+                 "STAY": self.cost_keeping(car, (now + 1, plan[1]))}
+        if not all(math.isfinite(c) for c in costs.values()):
             return
+        reference = min(costs.values())
+        our_times = {m: window(car, m, plan[1], self.wear[car.code], car.pace, True) for m in costs}
+        replies = ("PIT",) if rival_pitted else ("PIT", "STAY")
+        their_times = {m: window(rival, m, rival_next, rival_wear, rival_pace, False) for m in replies}
+
+        def evaluate(ours, theirs):
+            projected_gap = gap + their_times[theirs] - our_times[ours]
+            return -(costs[ours] - reference + position_cost(projected_gap))
+
+        move, value, leaves, pruned = minimax_duel(evaluate, rival_moves=replies)
+        current = "PIT" if plan[0] == now else "STAY"
+        if move == current:
+            return
+        # Complete the losing branch before displaying a numeric margin.
+        previous = min(leaves[(current, m)] if (current, m) in leaves else evaluate(current, m) for m in replies)
+        if value - previous < TRIGGERED_GAIN_S:
+            return
+        new = (now if move == "PIT" else now + 1, plan[1])
+        if costs[move] - self.best_plan(car).cost > 1.25:
+            return
+        kind = ("undercut" if gap < 0 else "cover") if move == "PIT" else "overcut"
+        detail = (f"Minimax against {rival.code}, gap {gap:+.1f} s, estimated wear ×{rival_wear:.2f}. "
+                  f"Boxing now costs {costs['PIT'] - costs['STAY']:+.2f} s vs next lap over the race. "
+                  f"Including position risk, {move.lower()} improves the worst case by {value - previous:.2f} s. "
+                  f"Alpha-beta pruned {pruned} replies before the margin check.")
+        self.change_plan(car, new, f"{because} {kind.capitalize()} on {rival.name} to protect track position.",
+                         "rival", detail)
         self.moves[car.code] = {"rival": rival.code, "kind": kind, "stops": car.stops,
-                                "rival_stops": rival.stops - (1 if rival_pitted and not rival.stopped_in_box else 0),
-                                "was_ahead": gap >= 0, "lap": race.lap}
+                                "rival_stops": rival.stops, "lap": race.lap, "intended": new,
+                                "rank": race.racing_order().index(car) + 1}
+
+    def cancel_move(self, car, cause):
+        move = self.moves.pop(car.code)
+        self.model.board.post(self.model.lap, self.name, car.name, "INFO",
+                              f"The {move['kind']} on {move['rival']} was superseded ({cause}).", self.team)
 
     def report_moves(self):
         """Once both cars have stopped, tell our driver whether the undercut, cover or overcut worked."""
         race = self.model
         for code, move in list(self.moves.items()):
             car, rival = race.cars[code], race.cars[move["rival"]]
-            if car.state not in ("RUNNING", "PIT") or rival.state not in ("RUNNING", "PIT") or race.lap > move["lap"] + 5:
+            if car.stops > move["stops"]:
+                fitted = car.pit_log[move["stops"]]
+                if (fitted["lap"], fitted["tyre"]) != move["intended"]:
+                    self.cancel_move(car, "different stop")
+                    continue
+            if car.state in ("OUT", "FINISHED") or rival.state in ("OUT", "FINISHED"):
+                self.model.board.post(race.lap, self.name, car.name, "INFO",
+                                      f"The {move['kind']} on {rival.name} could not be assessed before retirement or finish.",
+                                      self.team)
                 del self.moves[code]
                 continue
             if car.stops <= move["stops"] or rival.stops <= move["rival_stops"] or car.in_pit or rival.in_pit:
@@ -427,4 +474,6 @@ class StrategistAgent(mesa.Agent):
             else:
                 verdict = f"you are now ahead of {rival.name}" if ahead else f"{rival.name} is still ahead"
                 text = f"The {move['kind']} {'worked' if ahead else 'did not work'}: {verdict}."
+            rank = race.racing_order().index(car) + 1
+            text += f" P{move['rank']} at the call, P{rank} after both stops."
             race.board.post(race.lap, self.name, car.name, "INFO", text, self.team)
