@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 // The Python race server started by `python run.py`.
-export const API = "http://localhost:8000";
+export const API = (process.env.NEXT_PUBLIC_RACE_API || "http://localhost:8000").replace(/\/$/, "");
 
 export type Car = {
   position: number;

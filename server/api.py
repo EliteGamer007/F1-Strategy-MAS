@@ -1,5 +1,6 @@
 """HTTP and WebSocket server used by the race page (web/)."""
 import asyncio
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -20,7 +21,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="F1 Strategy Agents", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(","), allow_methods=["*"], allow_headers=["*"])
 
 
 class Command(BaseModel):
