@@ -373,6 +373,14 @@ class Race(mesa.Model):
             self.box_free_at[car.team] = self.clock + car.stop_left + BOX_RESET_S
         elif car.in_pit and car.stopped_in_box and self.passes(car, before, after, PIT_EXIT_M):
             car.in_pit, car.state, car.stopped_in_box = False, "RUNNING", False
+            # Price dirty air only when the car actually rejoins close behind traffic.
+            ahead = self.car_ahead(car)
+            if ahead and not ahead.in_pit and self.flag == "GREEN":
+                separation = (ahead.dist - after) / max(self.speed(car), 1)
+                if 0 <= separation <= self.model.traffic_window:
+                    car.traffic_loss = self.model.traffic_penalty
+                    car.lap_target += car.traffic_loss
+                    self.post("Timing screen", f"{car.name} rejoins behind {ahead.code} in dirty air.")
         car.dist = after
         if math.floor(after / self.track.length) > math.floor(before / self.track.length) and before >= 0:
             line = (car.laps_done + 1) * self.track.length
@@ -393,6 +401,7 @@ class Race(mesa.Model):
     def complete_lap(self, car, crossing):
         lap_time = self.clock - car.lap_start
         car.laps_done += 1
+        car.traffic_loss = 0.0
         car.age += 1
         car.history.append({"lap": car.laps_done, "time": lap_time, "tyre": car.tyre, "age": car.age,
                             "stops": car.stops, "clean": car.lap_clean and car.laps_done > 1})

@@ -65,12 +65,37 @@ class StrategistAgent(mesa.Agent):
         if not car.in_pit and self.locked(car):
             committed += 1
         committed = min(committed, race.total_laps)
-        return PitState(committed, car.tyre, car.age + committed - car.laps_done, frozenset(car.used))
+        return PitState(committed, car.tyre, car.age + committed - car.laps_done, frozenset(car.used),
+                        tuple(car.stock[t] for t in ALL_TYRES))
 
-    def best_plan(self, car, use_heuristic=True):
+    def rejoin(self, car, lap):
+        """Project the next two exit windows using shared timing lines, assuming others stay out."""
         race = self.model
-        return plan_stops(race.model, self.start_state(car), race.total_laps, race.stop_loss,
-                          self.wear[car.code], car.pace, use_heuristic, race.rain_forecast)
+        ahead = lap - car.laps_done - 1
+        if ahead not in (0, 1) or race.flag != "GREEN":
+            return Rejoin()
+        loss = race.stop_loss(lap, car)
+        closest = Rejoin()
+        for other in race.cars.values():
+            if other is car or other.state != "RUNNING":
+                continue
+            gap = race.gap_between(car, other)
+            if gap is None or gap <= 0:
+                continue
+            if ahead and car.history and other.history and car.history[-1]["clean"] and other.history[-1]["clean"]:
+                gap += other.last_lap - car.last_lap
+            separation = loss - gap
+            if 0 <= separation <= race.model.traffic_window and (closest.gap is None or separation < closest.gap):
+                closest = Rejoin(other.code, separation, race.model.traffic_penalty)
+        return closest
+
+    def best_plan(self, car, use_heuristic=True, *, first="auto", forecast=None):
+        race = self.model
+        start = self.start_state(car)
+        traffic = {lap: self.rejoin(car, lap).penalty for lap in (start.lap, start.lap + 1)}
+        return plan_stops(self.pace_model, start, race.total_laps, lambda lap: race.stop_loss(lap, car),
+                          self.wear[car.code], car.pace, use_heuristic, forecast or race.rain_forecast,
+                          first=first, rejoin=traffic)
 
     def cost_keeping(self, car, stop):
         """Predicted time if we keep the current next stop instead of the new best plan."""
