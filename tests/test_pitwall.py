@@ -37,3 +37,29 @@ def test_planner_matches_uniform_cost_and_can_keep_optimum(temp, profile, rain, 
         assert math.isinf(st.cost_keeping(c, (7, "HARD")))
     c.used.add("MEDIUM")
     assert math.isfinite(st.cost_keeping(c, None))
+
+
+def test_team_setup_is_local_and_warmup_is_one_lap():
+    cold = Race(track_c=15, profiles={"Mercedes": "slow"})
+    normal = Race(track_c=32)
+    for code in ["RUS", "LEC"]:
+        c = cold.cars[code]
+        delta = cold.stop_loss(3, c) - normal.stop_loss(3, normal.cars[code])
+        assert delta == (2 if c.team == "Mercedes" else 0)
+    model = cold.team_models["Mercedes"]
+    assert model.warmup("HARD") > model.warmup("SOFT") > 0
+    assert model.lap_time("HARD", 1, 5) > normal.team_models["Mercedes"].lap_time("HARD", 1, 5)
+    assert model.lap_time("HARD", 2, 6) < normal.team_models["Mercedes"].lap_time("HARD", 2, 6)
+
+
+def test_traffic_prices_only_the_rejoin_at_risk():
+    r = Race()
+    a, b = r.cars["ANT"], r.cars["LEC"]
+    a.dist, b.dist = 5000, 3700
+    a.checkpoints, b.checkpoints = {37: 40.0}, {37: 60.6}
+    st = r.strategists[a.team]
+    assert st.rejoin(a, 1).behind == "LEC"
+    blocked = st.cost_keeping(a, (1, "HARD"))
+    b.checkpoints[37] += 2
+    assert st.rejoin(a, 1).behind is None
+    assert blocked - st.cost_keeping(a, (1, "HARD")) == pytest.approx(r.model.traffic_penalty)
