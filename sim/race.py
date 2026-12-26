@@ -98,6 +98,7 @@ class Race(mesa.Model):
         self.first_checkpoint = {}
         self.pass_attempts = set()
         self.raining = False
+        self.drizzle = False
         self.rain = 0.0
         self.rain_target = 0.0
         self.rain_label = "dry"
@@ -238,28 +239,33 @@ class Race(mesa.Model):
         self.post("Race control", f"Yellow flag near Turn {corner}: drivers must slow down there.")
         return f"{car.name} crashed. Yellow flag near Turn {corner}."
 
-    def start_rain(self):
+    def start_rain(self, *, drizzle=False):
         if self.raining:
             return "It is already raining."
         leader = self.leader()
         self.raining = True
-        self.rain_target = self.random.uniform(0.6, 1.0)  # how hard it rains comes from the race seed
+        self.drizzle = drizzle
+        self.rain_target = 0.35 if drizzle else self.weather_rng.uniform(0.6, 1.0)  # how hard it rains comes from the race seed
         self.rain_lap = leader.laps_done if leader else 0
+        if drizzle:
+            self.post("Race control", "Steady drizzle. Expect damp conditions.", rain="starting")
+            return "Steady drizzle started. Track wetness will settle at 35%."
         self.post("Race control", "It has started to rain.", rain="starting")
         return "Rain started. How hard it rains is random and can change every lap."
 
     def stop_rain(self):
         if not self.raining:
             return "It is not raining."
-        self.raining, self.rain_target = False, 0.0
+        self.raining, self.drizzle, self.rain_target = False, False, 0.0
         self.post("Race control", "The rain has stopped. The track will dry over the next lap or so.", rain="stopping")
         return "Rain stopped. The track will dry gradually."
 
     def update_rain(self):
         leader = self.leader()
-        if self.raining and leader and leader.laps_done > self.rain_lap:
+        if self.raining and not self.drizzle and leader and leader.laps_done > self.rain_lap:
             self.rain_lap = leader.laps_done
-            self.rain_target = min(1.0, max(0.15, self.rain_target + self.random.uniform(-RAIN_DRIFT, RAIN_DRIFT)))
+            self.rain_target = min(1.0, max(0.15, self.rain_target + self.weather_rng.uniform(-RAIN_DRIFT, RAIN_DRIFT)))
+        previous = self.rain
         step = RAIN_CHANGE_PER_S * DT
         self.rain = min(self.rain_target, self.rain + step) if self.rain < self.rain_target else max(self.rain_target, self.rain - step)
         label = "dry" if self.rain < 0.05 else "light" if self.rain < 0.4 else "medium" if self.rain < 0.7 else "heavy"
@@ -433,7 +439,7 @@ class Race(mesa.Model):
         if defends:
             ahead.lap_target += DEFEND_COST_S
             chance -= 0.2
-        if car.team == ahead.team or self.random.random() < min(0.9, max(0.05, chance)):
+        if car.team == ahead.team or Random(f"{self.seed}:attack:{key}").random() < min(0.9, max(0.05, chance)):
             car.passing = {"rival": ahead.code, "corner": corner}
             return True
         if defends:
