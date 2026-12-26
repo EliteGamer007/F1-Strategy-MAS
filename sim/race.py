@@ -209,9 +209,14 @@ class Race(mesa.Model):
         return "steady"
 
     def rain_forecast(self, lap):
-        """The forecast every team can see: today's rain level, carried forward by its trend."""
-        change = {"getting heavier": 0.15, "easing off": -0.15, "steady": 0.0}[self.rain_trend()]
-        return min(1.0, max(0.0, self.rain + change * max(0, lap - self.lap)))
+        """Public radar estimate, renewed each lap. No access to future drift draws."""
+        if lap <= self.lap:
+            return self.rain
+        intensity = 0.35 if self.drizzle else round(self.rain_target, 1)
+        # Estimate average water over the next lap. After that hold today's radar estimate.
+        if lap == self.lap + 1:
+            return 0.25 * self.rain + 0.75 * intensity
+        return intensity
 
     # ------------------------------------------------------------------ race control
     def start(self):
@@ -267,13 +272,15 @@ class Race(mesa.Model):
         previous = self.rain
         step = RAIN_CHANGE_PER_S * DT
         self.rain = min(self.rain_target, self.rain + step) if self.rain < self.rain_target else max(self.rain_target, self.rain - step)
+        if previous != self.rain:
+            for car in self.cars.values():
+                if car.state in ("RUNNING", "PIT"):
+                    car.lap_target += (self.model.rain_penalty(car.tyre, self.rain)
+                                       - self.model.rain_penalty(car.tyre, previous))
         label = "dry" if self.rain < 0.05 else "light" if self.rain < 0.4 else "medium" if self.rain < 0.7 else "heavy"
         if label == self.rain_label:
             return
         self.rain_label = label
-        for car in self.cars.values():
-            if car.state == "RUNNING":
-                car.lap_target = self.target_lap_time(car, car.laps_done + 1)
         self.post("Race control", "The track is dry again." if label == "dry" else f"The rain is now {label} and {self.rain_trend()}.", rain=label)
 
     def deploy_safety_car(self):
