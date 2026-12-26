@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Decision, FeedItem, Message } from "@/lib/race";
 
 const KIND_LABEL: Record<Message["kind"], string> = {
@@ -58,20 +58,39 @@ function DecisionRow({ change, color }: { change: Decision; color: string }) {
   );
 }
 
-export default function RadioFeed({ feed, teamColors }: { feed: FeedItem[]; teamColors: Record<string, string> }) {
+export default function RadioFeed({ feed, teamColors, team, visible }: {
+  feed: FeedItem[];
+  teamColors: Record<string, string>;
+  team: string;
+  visible: boolean;
+}) {
+  const [scope, setScope] = useState("all");
+  const shown = useMemo(() => feed.filter(item => {
+    if (scope === "team") return item.team === team || (item.type === "message" && item.sender === "Race control");
+    if (scope === "changes") return item.type === "decision";
+    return true;
+  }), [scope, feed, team]);
   const list = useRef<HTMLOListElement>(null);
   const followNewest = useRef(true);
 
   // Keep showing the newest message unless the viewer has scrolled up to read older ones.
   useEffect(() => {
     if (followNewest.current && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [feed]);
+  }, [shown, visible]);
 
   return (
     <section className="flex min-h-0 flex-col rounded-xl border border-white/10 bg-neutral-900/70">
-      <h2 className="border-b border-white/10 px-4 py-2.5 text-sm font-bold tracking-wide text-neutral-300">
-        TEAM RADIO &amp; DECISIONS
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
+        <h2 className="text-sm font-bold tracking-wide text-neutral-300">TEAM RADIO</h2>
+        <select aria-label="Radio filter" value={scope} onChange={e => {
+          followNewest.current = true;
+          setScope(e.target.value);
+        }} className="rounded border border-white/15 bg-neutral-900 px-2 py-1 text-xs font-semibold">
+          <option value="all">All messages</option>
+          <option value="team">{team} + race control</option>
+          <option value="changes">Plan changes</option>
+        </select>
+      </div>
       <ol
         ref={list}
         onScroll={(e) => {
@@ -80,8 +99,8 @@ export default function RadioFeed({ feed, teamColors }: { feed: FeedItem[]; team
         }}
         className="flex flex-1 flex-col gap-2 overflow-y-auto p-3"
       >
-        {feed.length === 0 && <li className="text-neutral-500">Messages between the agents will appear here.</li>}
-        {feed.map((item) =>
+        {shown.length === 0 && <li className="text-neutral-500">{scope === "changes" ? "Plan changes will appear here as the race unfolds." : "Messages between the agents will appear here."}</li>}
+        {shown.map((item) =>
           item.type === "decision" ? (
             <DecisionRow key={item.id} change={item} color={teamColors[item.team]} />
           ) : (

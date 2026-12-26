@@ -19,6 +19,7 @@ export default function RaceScreen() {
 
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState("");
+  const [panel, setPanel] = useState("Track");
   const [driver, setDriver] = useState("RUS");
   const [seed, setSeed] = useState("");
   const [preset, setPreset] = useState("standard");
@@ -28,6 +29,8 @@ export default function RaceScreen() {
   const [confirm, setConfirm] = useState(false);
   const ready = connected && !!state && !busy;
   const active = ready && state.started && !state.over;
+  const currentTeam = state?.cars.find(c => c.code === driver)?.team ?? "";
+  const panelClass = (name: string) => (panel === name ? "contents" : "hidden min-[1100px]:contents");
   const control = "rounded-md border border-white/15 bg-neutral-900 px-3 py-2 text-xs font-semibold enabled:hover:bg-neutral-800 disabled:opacity-40";
   function selectDriver(code: string) {
     setDriver(code);
@@ -156,8 +159,20 @@ export default function RaceScreen() {
         <button aria-label="Dismiss response" onClick={() => setReply("")}>Close</button>
       </div>}
       {state && <PitWall state={state} driver={driver} />}
-      <main className="grid min-h-[420px] flex-1 grid-rows-[22rem_24rem_24rem] gap-3 min-[1100px]:grid-cols-[340px_minmax(0,1fr)_344px] min-[1100px]:grid-rows-[minmax(420px,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)_420px]">
+      <div className="flex gap-1 border-b border-white/15 min-[1100px]:hidden">
+        {["Track", "Timing", "Radio"].map(item => (
+          <button key={item} aria-pressed={panel === item} onClick={() => setPanel(item)}
+            className={"flex-1 border-b-2 pb-2 text-sm font-semibold " +
+              (panel === item ? "border-red-500 text-white" : "border-transparent text-neutral-400")}>
+            {item}
+          </button>
+        ))}
+      </div>
+      <main className="grid min-h-[420px] flex-1 grid-rows-[28rem] gap-3 min-[1100px]:grid-cols-[340px_minmax(0,1fr)_344px] min-[1100px]:grid-rows-[minmax(420px,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)_420px]">
+        <div className={panelClass("Timing")}>
           <TimingTower cars={state?.cars ?? []} driver={driver} onSelect={selectDriver} />
+        </div>
+        <div className={panelClass("Track")}>
         {track && state ? (
           <TrackMap track={track} state={state} />
         ) : (
@@ -165,7 +180,10 @@ export default function RaceScreen() {
             Loading the track…
           </section>
         )}
-          <RadioFeed feed={feed} teamColors={teamColors} />
+        </div>
+        <div className={panelClass("Radio")}>
+          <RadioFeed feed={feed} teamColors={teamColors} team={currentTeam} visible={panel === "Radio"} />
+        </div>
       </main>
     </div>
   );
