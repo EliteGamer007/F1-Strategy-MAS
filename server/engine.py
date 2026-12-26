@@ -168,7 +168,36 @@ class Engine:
         if car.state in ("OUT", "FINISHED"):
             return f"{car.name} is not racing."
         strategist = self.race.strategists[car.team]
-        astar = strategist.best_plan(car)
+        if car.in_pit:
+            return f"{car.name} is in the pit lane. The crew has committed to this stop."
+        try:
+            astar = strategist.best_plan(car)
+        except ValueError:
+            return "No remaining legal pit window."
+        view = strategist.readout(car)
+        margin = "Pit entry is closed for this lap."
+        if view["loss"] is not None:
+            try:
+                box = strategist.best_plan(car, first="box")
+            except ValueError:
+                margin = "No available compound for a legal stop this lap."
+            else:
+                try:
+                    hold = strategist.best_plan(car, first="hold")
+                except ValueError:
+                    margin = "Box this lap to meet the compound rule."
+                else:
+                    delta = box.cost + view["queue"] - hold.cost
+                    margin = (f"Box now on {tyre_word(box.stops[0][1])} vs stay out this lap, then optimise both to the finish. "
+                              f"Box now is {abs(delta):.2f} s {'slower' if delta > 0 else 'faster'} including estimated queue.")
+        if self.race.raining or self.race.rain > 0:
+            cases = []
+            for label, shift in (("Drier", -0.15), ("Wetter", 0.15)):
+                def forecast(lap):
+                    return min(1.0, max(0.0, self.race.rain_forecast(lap) + shift))
+                option = strategist.best_plan(car, forecast=forecast)
+                cases.append(f"{label} by 15 points → {describe(option.stops[0] if option.stops else None)}")
+            margin += "\nWetness sensitivity · " + " · ".join(cases)
         ucs = strategist.best_plan(car, use_heuristic=False)
         stops = " then ".join(describe(stop) for stop in astar.stops) or describe(None)
         minutes, seconds = divmod(astar.cost, 60)
@@ -177,9 +206,10 @@ class Engine:
         return "\n".join([
             f"{car.name} ({car.team}) on lap {self.race.lap}: {tyre_word(car.tyre)} tyres, {car.age} laps old, {car.stops} stop(s) so far.",
             f"Current plan: {describe(strategist.plan[car.code])}.",
-            f"A* best plan now: {stops}. Predicted time for the rest of the race: {int(minutes)}:{seconds:04.1f}.",
-            f"A* checked {astar.expanded} plans in {astar.ms:.1f} ms. Uniform-cost search checked {ucs.expanded} plans "
-            f"in {ucs.ms:.1f} ms for the same answer.",
+            margin,
+            f"A* best plan before queue and duels: {stops}. Time after committed laps: {int(minutes)}:{seconds:04.1f}.",
+            f"A* checked {astar.expanded} states in {astar.ms:.1f} ms. Uniform-cost search checked {ucs.expanded} states "
+            f"in {ucs.ms:.1f} ms. Cost difference {abs(ucs.cost - astar.cost):.3f} s.",
             f"{car.team}'s Bayesian estimate of rival tyre wear: {beliefs}.",
         ])
 
