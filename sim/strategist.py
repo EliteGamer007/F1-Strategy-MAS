@@ -141,9 +141,18 @@ class StrategistAgent(mesa.Agent):
             return
         new = best.stops[0] if best.stops else None
         old = self.plan[car.code]
-        if new == old or (new is not None and self.skipped_for_box.get(car.code) == new[0]):
+        if new == old:
             return
         saving = self.cost_keeping(car, old) - best.cost
+        if new and self.skipped_for_box.get(car.code) == new[0]:
+            # Reopen an earlier queue decision only if the updated forecast pays for the wait.
+            wait = self.box_wait(car)
+            if wait and self.cost_keeping(car, (new[0] + 1, new[1])) <= best.cost + wait:
+                return
+            saving -= wait
+        # Ignore marginal changes between two future stops during a shifting shower.
+        if cause == "weather" and old and new and min(old[0], new[0]) > car.laps_done + 1:
+            gain = max(gain, 1.0)
         if saving < gain:
             return
         reason = f"Forecast gain {saving:.2f} s." if math.isfinite(saving) else "Previous stop no longer available."
@@ -217,7 +226,7 @@ class StrategistAgent(mesa.Agent):
             one_more_lap = self.cost_keeping(car, (plan[0] + 1, plan[1])) - self.cost_keeping(car, plan)
             detail = (f"Waiting in the box behind {mate.name}: about {wait:.1f} s. "
                       f"Staying out one more lap instead: about {one_more_lap:+.1f} s.")
-            if one_more_lap < wait:
+            if math.isfinite(one_more_lap) and one_more_lap < wait:
                 self.skipped_for_box[car.code] = plan[0]
                 self.change_plan(car, (plan[0] + 1, plan[1]), f"{mate.name} stops just ahead of us in the same pit box, "
                                  "and one more lap costs less than waiting behind him.", "team", detail)
@@ -241,9 +250,9 @@ class StrategistAgent(mesa.Agent):
         stopping = mate.state in ("RUNNING", "PIT") and not leaving_box and (
             mate.in_pit or mate.pit_tyre or (mate_plan is not None and mate_plan[0] == car.laps_done + 1))
         gap = race.gap_between(mate, car) if stopping else None
-        if gap is None or gap < 0 or car.laps_done + 1 >= race.total_laps - 1:
+        if gap is None or gap < 0 or mate.dist <= car.dist:
             return 0.0
-        return max(0.0, race.box_turnaround_s - gap)
+        return max(0.0, race.box_turnaround_s + self.pace_model.setup.service - race.model.setup.service - gap)
 
     # ------------------------------------------------------------------ reading messages
     def read(self, msg):
