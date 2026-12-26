@@ -89,10 +89,10 @@ def main():
                     "note": "the real race was dry; used only after the rain command"},
         },
         "pit_loss_s": {"value": round(pit_loss, 1), "source": "data", "note": f"median of {pit_n} green-flag stops"},
-        "safety_car": {"laps": 3, "lap_time_factor": 1.4, "pit_loss_s": 10.0, "source": "hand"},
+        "safety_car": {"laps": 2, "lap_time_factor": 1.4, "pit_loss_s": 10.0, "source": "hand"},
         "rain": {"dry_tyre_s_at_full_rain": 12.0, "wet_tyre_s_when_dry": 3.0, "wet_tyre_s_at_full_rain": 2.0, "source": "hand",
                  "note": "the real race was dry; seconds added per lap, scaled by rain level 0 (dry) to 1 (heaviest)"},
-        "traffic": {"within_s": 1.0, "penalty_s": 0.3, "overtake_min_advantage_s": 0.5, "source": "hand"},
+        "traffic": {"within_s": 1.0, "penalty_s": 0.3, "overtake_min_advantage_s": 0.1, "source": "hand"},
         "lap_noise_s": {"value": 0.15, "source": "hand"},
         "raw_fit": fit,
     }
