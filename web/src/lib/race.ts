@@ -24,7 +24,34 @@ export type Car = {
   plan_changed: boolean;
 };
 
+export type Stop = [number, Car["tyre"]];
+
+export type Study = {
+  seed: number;
+  case: string;
+  results: Record<string, { position: number | null; fitted: Stop[] }>;
+};
+
+export type PitWall = {
+  reference: Stop;
+  grid: Stop;
+  stops: Stop[];
+  lap: number;
+  stock: Record<Car["tyre"], number>;
+  service: number;
+  wear: number;
+  warmup: number | null;
+  loss: number | null;
+  queue: number;
+  traffic: string | null;
+  penalty: number;
+  forecast: number;
+};
+
 export type RaceState = {
+  track_c: number;
+  profiles: Record<string, string>;
+  pitwall: Record<string, PitWall>;
   lap: number;
   total_laps: number;
   flag: "GREEN" | "YELLOW" | "VSC" | "SAFETY_CAR" | "CHEQUERED";
@@ -33,6 +60,7 @@ export type RaceState = {
   over: boolean;
   speed: number;
   seed: number;
+  scenario: "standard" | "incidents";
   rain: { level: number; label: "dry" | "light" | "medium" | "heavy"; trend: string };
   cars: Car[];
   crashes: { code: string; x: number; y: number }[];
@@ -73,6 +101,7 @@ export type Decision = {
 export type FeedItem = Message | Decision;
 
 export function useRace() {
+  const [studies, setStudies] = useState<Study[]>([]);
   const [track, setTrack] = useState<Track | null>(null);
   const [state, setState] = useState<RaceState | null>(null);
   const [feed, setFeed] = useState<FeedItem[]>([]);
@@ -90,6 +119,7 @@ export function useRace() {
         const update = JSON.parse(event.data);
         if (update.type === "reset") {
           setTrack(update.track);
+          setStudies(update.studies ?? []);
           setFeed(update.feed);
         } else if (update.feed.length) {
           setFeed((items) => [...items, ...update.feed]);
@@ -110,15 +140,18 @@ export function useRace() {
     };
   }, []);
 
-  return { track, state, feed, connected };
+  return { track, state, feed, connected, studies };
 }
 
-export function sendCommand(command: string) {
-  return fetch(`${API}/api/command`, {
+export async function sendCommand(command: string): Promise<string> {
+  const response = await fetch(`${API}/api/command`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ command }),
+    signal: AbortSignal.timeout(15000),
   });
+  if (!response.ok) throw new Error("Command failed");
+  return (await response.json()).output;
 }
 
 export const TYRE_COLORS = { SOFT: "#E8002D", MEDIUM: "#FFF200", HARD: "#EDEDED", INTER: "#43C579", WET: "#4997FF" };
