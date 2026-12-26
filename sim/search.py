@@ -5,6 +5,7 @@ import math
 import time
 from dataclasses import dataclass
 
+from sim.forecast import Band
 from sim.model import ALL_TYRES, RAIN_TYRES, TYRES
 
 
@@ -92,7 +93,9 @@ def plan_stops(model, start, total_laps, pit_loss, wear=1.0, pace=0.0, use_heuri
                           lap_cost(state.tyre, state.age + 1, lap), False))
         allow = first is not None and not (first == "hold" and state.lap == start.lap)
         if allow and (not forced or state.lap >= first[0]):
-            options = ALL_TYRES if forecast[lap] > 0 else TYRES
+            weather = forecast[lap]
+            water = weather.mean if isinstance(weather, Band) else weather
+            options = ALL_TYRES if water > 0 else TYRES
             for index, tyre in enumerate(options):
                 if forced and required and tyre != first[1]:
                     continue

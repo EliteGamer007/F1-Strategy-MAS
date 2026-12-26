@@ -7,8 +7,10 @@ from pathlib import Path
 
 from sim.driver import tyre_word
 from sim.messages import DecisionChange, to_json
-from sim.race import DT, Race
+from sim.race import DT, GRIDS, SCENARIOS, Race
 from sim.pitwall import PROFILES
+from sim.circuits import circuits
+from sim.forecast import Band, band
 from sim.strategist import describe
 
 REAL_TIME_SCALE = 8   # at speed x1, 8 race seconds pass every real second (a lap takes about 12 s)
@@ -20,12 +22,12 @@ HELP = """Commands:
   pause / resume    freeze or continue the race
   speed 0.5|1|2|4   race speed (same as the buttons on the page)
   crash <driver>    crash a car out of the race: the safety car comes out
-  rain start|damp|stop   variable shower, steady drizzle or drying track
+  rain start|mixed|damp|stop   variable shower, steady drizzle or drying track
   status            running order, tyres, gaps and each car's next tyre stop
   plan <driver>     the strategist's plan for that car, and how A* and UCS found it
   why <driver>      why that car's plan last changed
   vsc               deploy a two-lap virtual safety car
-  restart [seed] [standard|incidents] [15-55] [McLaren Ferrari RedBull Mercedes]
+  restart [seed] [standard|incidents|mixed|shower|vsc] [15-55] [McLaren Ferrari RedBull Mercedes] [circuit] [normal|reverse|shuffle] [default|8 tyres SMH by code]
                     optional setups: standard, protect, attack, cold, slow, scrubbed
   help              this list
   quit              close the app"""
@@ -46,6 +48,27 @@ def recorded_studies():
     ]
 
 
+@lru_cache(maxsize=1)
+def laboratory():
+    data = Path(__file__).resolve().parents[1] / "data"
+    result = {}
+    for key in ("confirmation", "pace_validation", "circuit_trials", "rejoin_validation", "team_trials"):
+        path = data / f"{key}.json"
+        if path.exists():
+            result[key] = json.loads(path.read_text())
+    if "team_trials" in result:
+        result["team_trials"].pop("records", None)
+    if "rejoin_validation" in result:
+        result["rejoin_validation"].pop("records", None)
+    if "circuit_trials" in result:
+        for trial in result["circuit_trials"]:
+            trial.pop("changes", None)
+            for car in trial["results"].values():
+                car.pop("time", None)
+                car.pop("laps", None)
+    return result
+
+
 class Engine:
     def __init__(self, seed=42):
         self.clients = set()            # one asyncio queue per open page
@@ -53,9 +76,11 @@ class Engine:
         self.loop = None
         self.restart(seed)
 
-    def restart(self, seed, scenario="standard", track_c=32, profiles=None):
+    def restart(self, seed, scenario="standard", track_c=32, profiles=None, circuit="silverstone",
+                grid="normal", starters=None):
         self.seed = seed
-        self.race = Race(seed, scenario=scenario, track_c=track_c, profiles=profiles)
+        self.race = Race(seed, scenario=scenario, track_c=track_c, profiles=profiles, circuit=circuit,
+                         grid=grid, starters=starters)
         self.running = False
         self.speed = 1
         self.sent = 0
@@ -84,12 +109,18 @@ class Engine:
             client.put_nowait(update)
 
     def hello(self):
-        return {"type": "reset", "studies": recorded_studies(), "track": self.race.track.to_json(), "state": self.state(),
+        return {"type": "reset", "lab": laboratory(), "circuit_info": circuits(), "studies": recorded_studies(), "track": self.race.track.to_json(), "state": self.state(),
                 "feed": [to_json(item) for item in self.race.board.feed[:self.sent]]}
 
     def state(self):
         race = self.race
-        return {"lap": race.lap, "total_laps": race.total_laps, "flag": race.flag, "started": race.started,
+        water = race.planning_weather(min(race.total_laps, race.lap + 1))
+        if not isinstance(water, Band):
+            water = band(((water, 1.0),))
+        return {"circuit": race.circuit, "grid": race.grid, "starters": race.starters,
+                "outlook": {"low": round(water.low * 100), "high": round(water.high * 100),
+                            "mean": round(water.mean * 100), "heavy": round(water.wet_chance * 100)},
+                "lap": race.lap, "total_laps": race.total_laps, "flag": race.flag, "started": race.started,
                 "running": self.running, "over": race.over, "speed": self.speed, "seed": self.seed, "scenario": race.scenario_name,
                 "rain": {"level": round(race.rain, 2), "label": race.rain_label, "trend": race.rain_trend()},
                 "track_c": race.track_c, "profiles": race.profiles,
@@ -130,25 +161,33 @@ class Engine:
             scenario = args[1].lower() if len(args) >= 2 else self.race.scenario_name
             seed = args[0] if args else str(self.seed)
             temp = args[2] if len(args) >= 3 else str(self.race.track_c)
-            if (len(args) not in (0, 1, 2, 3, 7) or scenario not in ("standard", "incidents")
+            circuit = args[7] if len(args) >= 8 else self.race.circuit
+            grid = args[8] if len(args) >= 9 else self.race.grid
+            compound = {"S": "SOFT", "M": "MEDIUM", "H": "HARD"}
+            codes = sorted(self.race.cars)
+            tyres = args[9] if len(args) >= 10 else "".join(self.race.starters[k][0] for k in codes)
+            if (len(args) not in (0, 1, 2, 3, 7, 8, 9, 10) or circuit not in circuits() or scenario not in SCENARIOS
+                    or grid not in GRIDS
+                    or (tyres != "default" and (len(tyres) != len(codes) or any(t not in compound for t in tyres)))
                     or not seed.isascii() or not seed.isdecimal() or len(seed) > 9
                     or not temp.isascii() or not temp.isdecimal() or len(temp) > 2 or not 15 <= int(temp) <= 55
-                    or any(key not in PROFILES for key in args[3:])):
-                return "Usage: restart [seed 0-999999999] [standard|incidents] [15-55 °C] [four team setups]"
+                    or any(key not in PROFILES for key in args[3:7])):
+                return "Usage: restart [seed 0-999999999] [standard|incidents|mixed|shower|vsc] [15-55 °C] [four team setups] [circuit] [normal|reverse|shuffle] [default|8 tyres SMH by code]"
             teams = ("McLaren", "Ferrari", "Red Bull", "Mercedes")
-            profiles = dict(zip(teams, args[3:])) if len(args) == 7 else self.race.profiles
-            self.restart(int(seed), scenario, int(temp), profiles)
+            profiles = dict(zip(teams, args[3:7])) if len(args) >= 7 else self.race.profiles
+            starters = None if tyres == "default" else {code: compound[t] for code, t in zip(codes, tyres)}
+            self.restart(int(seed), scenario, int(temp), profiles, circuit, grid, starters)
             return f"New race on the grid (seed {self.seed}). Press Start when ready."
         if name == "status":
             return self.status()
         if name == "rain":
-            if len(args) != 1 or args[0].lower() not in ("start", "stop", "damp"):
-                return "Usage: rain start, rain damp or rain stop"
+            if len(args) != 1 or args[0].lower() not in ("start", "stop", "damp", "mixed"):
+                return "Usage: rain start, rain mixed, rain damp or rain stop"
             if not self.race.started or self.race.over:
                 return "The race is not running. Type 'start' first."
             if args[0].lower() == "stop":
                 return self.race.stop_rain()
-            return self.race.start_rain(drizzle=args[0].lower() == "damp")
+            return self.race.start_rain(drizzle=args[0].lower() == "damp", mixed=args[0].lower() == "mixed")
         if name in ("crash", "plan", "why"):
             car = self.find_car(args)
             if isinstance(car, str):
@@ -215,6 +254,11 @@ class Engine:
                     return min(1.0, max(0.0, self.race.rain_forecast(lap) + shift))
                 option = strategist.best_plan(car, forecast=forecast)
                 cases.append(f"{label} by 15 points → {describe(option.stops[0] if option.stops else None)}")
+            single = strategist.best_plan(car, forecast=self.race.rain_forecast)
+            margin += f"\nSingle path · {describe(single.stops[0] if single.stops else None)}."
+            forecast_view = self.state()["outlook"]
+            margin += (f"\nNext-lap wetness forecast {forecast_view['mean']}%, "
+                       f"10th–90th percentile {forecast_view['low']}–{forecast_view['high']}%.")
             margin += "\nWetness sensitivity · " + " · ".join(cases)
         ucs = strategist.best_plan(car, use_heuristic=False)
         stops = " then ".join(describe(stop) for stop in astar.stops) or describe(None)

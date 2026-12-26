@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from sim.pitwall import WARMUP
+from sim.circuits import circuit_info
+from sim.forecast import Band
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 TYRES = ("SOFT", "MEDIUM", "HARD")          # dry tyres
@@ -22,7 +24,7 @@ class Tyre:
 
 
 class LapModel:
-    def __init__(self, path=DATA / "race_model.json", *, track_c=32, setup=None):
+    def __init__(self, path=DATA / "race_model.json", *, track_c=32, setup=None, circuit="silverstone"):
         self.track_c = track_c
         self.setup = setup
         self.heat = (track_c - 32) / 20 if setup else 0
@@ -36,6 +38,7 @@ class LapModel:
         self.wet_in_rain = m["rain"]["wet_tyre_s_at_full_rain"]
         self.pit_loss = m["pit_loss_s"]["value"]
         self.safety_car_pit_loss = m["safety_car"]["pit_loss_s"]
+        self.vsc_pit_loss = circuit_info(circuit)["vsc"]
         self.safety_car_laps = m["safety_car"]["laps"]
         self.safety_car_factor = m["safety_car"]["lap_time_factor"]
         self.overtake_advantage = m["traffic"]["overtake_min_advantage_s"]
@@ -43,9 +46,22 @@ class LapModel:
         self.traffic_penalty = m["traffic"]["penalty_s"]
         self.noise = m["lap_noise_s"]["value"]
         self.driver_offsets = m["driver_pace_offset_s"]["value"]
+        if circuit != "silverstone":
+            profile = circuit_info(circuit)
+            self.base, self.pit_loss, self.fuel = profile["pace"], profile["pit"], profile["fuel"]
+            self.safety_car_pit_loss = profile["sc"]
+            self.overtake_advantage, self.traffic_penalty = profile["passing"], profile["traffic"]
+            for name, slope in profile["wear"].items():
+                t = self.tyres[name]
+                self.tyres[name] = Tyre(t.offset, slope, t.life)
 
     def rain_penalty(self, tyre, rain):
         """Seconds lost for the weather: rain 0 is dry, 1 is the heaviest rain."""
+        if isinstance(rain, Band):
+            # Integrate nonlinear intermediate losses over all paths, not just mean wetness.
+            if tyre == "INTER":
+                return 1.45 + 5.0 * rain.inter_distance
+            rain = rain.mean
         if tyre == "INTER":
             return 1.45 + 5.0 * abs(rain - 0.35)
         if tyre == "WET":

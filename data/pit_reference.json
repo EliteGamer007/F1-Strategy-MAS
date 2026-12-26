@@ -1,0 +1,170 @@
+{
+  "sakhir": {
+    "key": 63,
+    "layout": 2022,
+    "normal": 23.84,
+    "sc": 15.46,
+    "vsc": 16.43
+  },
+  "jeddah": {
+    "key": 149,
+    "layout": 2022,
+    "normal": 20.41,
+    "sc": 13.24,
+    "vsc": 14.07
+  },
+  "melbourne": {
+    "key": 10,
+    "layout": 2022,
+    "normal": 20.71,
+    "sc": 13.43,
+    "vsc": 14.27
+  },
+  "suzuka": {
+    "key": 46,
+    "layout": 2025,
+    "normal": 22.73,
+    "sc": 14.74,
+    "vsc": 15.67
+  },
+  "shanghai": {
+    "key": 49,
+    "layout": 2019,
+    "normal": 22.65,
+    "sc": 14.69,
+    "vsc": 15.61
+  },
+  "miami": {
+    "key": 151,
+    "layout": 2022,
+    "normal": 19.54,
+    "sc": 12.67,
+    "vsc": 13.47
+  },
+  "imola": {
+    "key": 6,
+    "layout": 2022,
+    "normal": 27.91,
+    "sc": 18.1,
+    "vsc": 19.24
+  },
+  "monaco": {
+    "key": 22,
+    "layout": 2022,
+    "normal": 18.94,
+    "sc": 12.28,
+    "vsc": 13.05
+  },
+  "montreal": {
+    "key": 23,
+    "layout": 2022,
+    "normal": 19.83,
+    "sc": 12.86,
+    "vsc": 13.67
+  },
+  "barcelona": {
+    "key": 15,
+    "layout": 2023,
+    "normal": 23.15,
+    "sc": 15.01,
+    "vsc": 15.95
+  },
+  "spielberg": {
+    "key": 19,
+    "layout": 2022,
+    "normal": 21.27,
+    "sc": 13.8,
+    "vsc": 14.66
+  },
+  "silverstone": {
+    "key": 2,
+    "layout": 2022,
+    "normal": 20.76,
+    "sc": 13.46,
+    "vsc": 14.31
+  },
+  "budapest": {
+    "key": 4,
+    "layout": 2021,
+    "normal": 21.38,
+    "sc": 13.87,
+    "vsc": 14.73
+  },
+  "spa": {
+    "key": 7,
+    "layout": 2021,
+    "normal": 19.07,
+    "sc": 12.37,
+    "vsc": 13.14
+  },
+  "zandvoort": {
+    "key": 55,
+    "layout": 2021,
+    "normal": 19.14,
+    "sc": 12.41,
+    "vsc": 13.19
+  },
+  "monza": {
+    "key": 39,
+    "layout": 2021,
+    "normal": 25.41,
+    "sc": 16.48,
+    "vsc": 17.51
+  },
+  "baku": {
+    "key": 144,
+    "layout": 2022,
+    "normal": 21.72,
+    "sc": 14.09,
+    "vsc": 14.97
+  },
+  "singapore": {
+    "key": 61,
+    "layout": 2023,
+    "normal": 23.74,
+    "sc": 15.4,
+    "vsc": 16.36
+  },
+  "austin": {
+    "key": 9,
+    "layout": 2021,
+    "normal": 20.81,
+    "sc": 13.5,
+    "vsc": 14.34
+  },
+  "mexico": {
+    "key": 65,
+    "layout": 2021,
+    "normal": 22.76,
+    "sc": 14.76,
+    "vsc": 15.69
+  },
+  "interlagos": {
+    "key": 14,
+    "layout": 2023,
+    "normal": 21.84,
+    "sc": 14.16,
+    "vsc": 15.05
+  },
+  "vegas": {
+    "key": 152,
+    "layout": 2023,
+    "normal": 23.07,
+    "sc": 14.96,
+    "vsc": 15.9
+  },
+  "lusail": {
+    "key": 150,
+    "layout": 2023,
+    "normal": 27.85,
+    "sc": 18.06,
+    "vsc": 19.19
+  },
+  "yas": {
+    "key": 70,
+    "layout": 2021,
+    "normal": 22.71,
+    "sc": 14.73,
+    "vsc": 15.65
+  }
+}

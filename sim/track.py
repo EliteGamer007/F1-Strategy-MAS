@@ -1,8 +1,9 @@
-"""Silverstone geometry: where a car is for a given distance, the long straights and the pit lane."""
+"""Circuit geometry: where a car is for a given distance, the long straights and the pit lane."""
 import numpy as np
 import pandas as pd
 
 from sim.model import DATA
+from sim.circuits import circuit_info
 
 STEP_M = 5.0             # the racing line is resampled every 5 m
 STRAIGHT_MIN_M = 580.0   # a gap between corners longer than this counts as an overtaking straight
@@ -14,15 +15,22 @@ PIT_BLEND_M = 80.0       # distance over which the pit lane splits from / joins 
 
 
 class Track:
-    def __init__(self):
-        raw = pd.read_csv(DATA / "silverstone_2026_track.csv")
-        corners = pd.read_csv(DATA / "silverstone_2026_corners.csv").sort_values("distance")
+    def __init__(self, circuit="silverstone"):
+        circuit_info(circuit)  # validate before using the key in file paths
+        stem = DATA / "silverstone_2026" if circuit == "silverstone" else DATA / "circuits" / circuit
+        raw = pd.read_csv(f"{stem}_track.csv")
+        corners = pd.read_csv(f"{stem}_corners.csv").sort_values("distance")
         self.length = float(raw["distance"].max())
+
+        # Other circuits use a schematic lane around the timing line, not a surveyed pit map.
+        self.pit_entry = PIT_ENTRY_M if circuit == "silverstone" else self.length - min(180, self.length * 0.035)
+        self.pit_exit = PIT_EXIT_M if circuit == "silverstone" else min(420, self.length * 0.075)
+        self.pit_box = PIT_BOX_M
 
         # The recorded lap overlaps its start by a few metres: drop those points, close the loop,
         # then resample to even spacing so distance -> position is a simple lookup.
         pts = raw[["x", "y"]].to_numpy()
-        while np.dot(pts[-1] - pts[0], pts[1] - pts[0]) > 0:
+        while len(pts) > len(raw) * 0.95 and np.dot(pts[-1] - pts[0], pts[1] - pts[0]) > 0:
             pts = pts[:-1]
         pts = np.vstack([pts, pts[:1]])
         arc = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
@@ -92,11 +100,11 @@ class Track:
 
     def pit_progress(self, d):
         """Metres travelled along the pit lane for lap distance d (0 at the entry)."""
-        return (d % self.length - PIT_ENTRY_M) % self.length
+        return (d % self.length - self.pit_entry) % self.length
 
     @property
     def pit_length(self):
-        return (PIT_EXIT_M - PIT_ENTRY_M) % self.length
+        return (self.pit_exit - self.pit_entry) % self.length
 
     def in_pit_zone(self, d):
         return self.pit_progress(d) <= self.pit_length
@@ -120,11 +128,11 @@ class Track:
         return int(self.corners["number"].iloc[int(np.argmin(gaps))])
 
     def to_json(self):
-        pit = [self.pit_xy(PIT_ENTRY_M + p) for p in np.arange(0.0, self.pit_length + STEP_M, STEP_M)]
+        pit = [self.pit_xy(self.pit_entry + p) for p in np.arange(0.0, self.pit_length + STEP_M, STEP_M)]
         return {
             "x": np.round(self.x, 1).tolist(),
             "y": np.round(self.y, 1).tolist(),
             "corners": [{"number": int(r.number), "x": float(r.label_x), "y": float(r.label_y)} for r in self.corners.itertuples()],
             "pit_lane": [[round(px, 1), round(py, 1)] for px, py in pit],
-            "pit_box": list(self.pit_xy(PIT_BOX_M)),
+            "pit_box": list(self.pit_xy(self.pit_box)),
         }

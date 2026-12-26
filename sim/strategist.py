@@ -7,6 +7,7 @@ import numpy as np
 from sim.driver import tyre_word
 from sim.model import ALL_TYRES, RAIN_TYRES, WEAR_LEVELS
 from sim.pitwall import Rejoin, position_cost
+from sim.pace import public_pace
 from sim.search import PitState, bayes_update, minimax_duel, plan_stops
 
 ROUTINE_GAIN_S = 1.0    # a plan change without a new message or event must save at least this much time
@@ -61,6 +62,9 @@ class StrategistAgent(mesa.Agent):
             self.reference[car.code] = model.reference_plan(car)
 
     # ------------------------------------------------------------------ planning
+    def forecast(self, lap):
+        return self.model.planning_weather(lap)
+
     def locked(self, car):
         return car.in_pit or (car.dist >= 0 and car.dist % self.model.track.length >= self.model.pit_entry_m - 50)
 
@@ -89,7 +93,9 @@ class StrategistAgent(mesa.Agent):
             if gap is None or gap <= 0:
                 continue
             if ahead and car.history and other.history and car.history[-1]["clean"] and other.history[-1]["clean"]:
-                gap += other.last_lap - car.last_lap
+                ours, theirs = public_pace(car, self.pace_model), public_pace(other, race.model)
+                if ours is not None and theirs is not None:
+                    gap += theirs - ours
             separation = loss - gap
             if 0 <= separation <= race.model.traffic_window and (closest.gap is None or separation < closest.gap):
                 closest = Rejoin(other.code, separation, race.model.traffic_penalty)
@@ -100,7 +106,7 @@ class StrategistAgent(mesa.Agent):
         start = self.start_state(car)
         traffic = {lap: self.rejoin(car, lap).penalty for lap in (start.lap, start.lap + 1)}
         return plan_stops(self.pace_model, start, race.total_laps, lambda lap: race.stop_loss(lap, car),
-                          self.wear[car.code], car.pace, use_heuristic, forecast or race.rain_forecast,
+                          self.wear[car.code], car.pace, use_heuristic, forecast or self.forecast,
                           first=first, rejoin=traffic)
 
     def cost_keeping(self, car, stop):
@@ -117,7 +123,9 @@ class StrategistAgent(mesa.Agent):
         available = car.state == "RUNNING" and lap < race.total_laps and not self.locked(car)
         traffic = self.rejoin(car, lap) if available else Rejoin()
         wait = self.box_wait(car) if available else 0
+        estimate = public_pace(car, self.pace_model)
         return {
+            "pace": round(estimate, 2) if estimate is not None else None,
             "reference": self.reference[car.code], "grid": self.grid_plan[car.code],
             "stops": [(p["lap"], p["tyre"]) for p in car.pit_log[:car.stops]],
             "lap": min(lap, race.total_laps), "stock": dict(car.stock), "service": self.pace_model.setup.service,
@@ -383,7 +391,7 @@ class StrategistAgent(mesa.Agent):
         assumed = PitState(now, rival.tyre, rival.age + now - rival.laps_done,
                            frozenset(rival.used), (1, 2, 1, 1, 2))
         prediction = plan_stops(race.model, assumed, race.total_laps, race.stop_loss,
-                                rival_wear, rain=race.rain_forecast)
+                                rival_wear, rain=self.forecast)
         if not rival_pitted and (not prediction.stops or prediction.stops[0][0] > now + 2):
             return  # their public timing suggests a different pit window
         rival_next = prediction.stops[0][1] if prediction.stops else "MEDIUM"
@@ -404,7 +412,7 @@ class StrategistAgent(mesa.Agent):
             for lap in range(now + 1, min(race.total_laps, now + 3) + 1):
                 compound = tyre if lap > stop else driver.tyre
                 age = lap - stop if lap > stop else driver.age + lap - driver.laps_done
-                total += model.lap_time(compound, age, lap, wear, pace, race.rain_forecast(lap))
+                total += model.lap_time(compound, age, lap, wear, pace, self.forecast(lap))
             return total
 
         wait = self.box_wait(car)

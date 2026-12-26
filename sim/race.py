@@ -1,4 +1,4 @@
-"""The race environment (a Mesa model): cars moving round Silverstone, pit stops, crashes, the safety car, and the 12 agents."""
+"""The race environment (a Mesa model): cars moving around the chosen circuit, pit stops, crashes, the safety car, and the 12 agents."""
 import json
 import math
 from random import Random
@@ -9,11 +9,14 @@ import mesa
 from sim.driver import DriverAgent, tyre_word
 from sim.messages import EVERYONE, MessageBoard
 from sim.model import ALL_TYRES, DATA, PACE_SPREAD, WEAR_LEVELS, LapModel
-from sim.pitwall import BASE_SERVICE, PROFILES, VSC_LOSS
+from sim.pitwall import BASE_SERVICE, PROFILES
 from sim.search import PitState, plan_stops
 from sim.strategist import StrategistAgent
-from sim.track import PIT_BOX_M, PIT_ENTRY_M, PIT_EXIT_M, Track
+from sim.track import Track
+from sim.forecast import forecast
 
+GRIDS = ("normal", "reverse", "shuffle")
+SCENARIOS = ("standard", "incidents", "mixed", "shower", "vsc")
 DT = 0.2                  # simulated seconds per step
 GRID_GAP_M = 8.0
 FOLLOW_GAP_M = 8.0        # closest a car can follow another when it cannot pass
@@ -67,23 +70,28 @@ class Car:
 
 
 class Race(mesa.Model):
-    def __init__(self, seed=42, *, scenario="standard", track_c=32, profiles=None):
-        if scenario not in ("standard", "incidents"):
+    def __init__(self, seed=42, *, scenario="standard", track_c=32, profiles=None, circuit="silverstone",
+                 grid="normal", starters=None):
+        if scenario not in SCENARIOS:
             raise ValueError("Unknown race scenario")
         self.scenario_name = scenario
+        self.schedule = {4: scenario, 11: "dry"} if scenario in ("mixed", "shower") else {}
+        if scenario == "vsc":
+            self.schedule[4] = scenario
         super().__init__(rng=seed)
         self.seed = seed
         if type(track_c) is not int or not 15 <= track_c <= 55:
             raise ValueError("Track temperature must be 15 to 55 degrees C")
+        self.circuit = circuit
         self.track_c = track_c
-        self.model = LapModel(track_c=track_c, setup=PROFILES["standard"])
+        self.model = LapModel(circuit=circuit, track_c=track_c, setup=PROFILES["standard"])
         self.weather_rng = Random(f"{seed}:weather")
         self.lap_noise = {}
-        self.reference_model = LapModel(track_c=32, setup=PROFILES["standard"])
-        self.track = Track()
+        self.reference_model = LapModel(circuit=circuit, track_c=32, setup=PROFILES["standard"])
+        self.track = Track(circuit)
         self.board = MessageBoard()
         self.total_laps = self.model.laps
-        self.pit_entry_m = PIT_ENTRY_M
+        self.pit_entry_m = self.track.pit_entry
         self.box_turnaround_s = BASE_SERVICE + BOX_RESET_S
         self.clock = 0.0
         self.started = False
@@ -110,15 +118,27 @@ class Race(mesa.Model):
             if set(profiles) - self.profiles.keys() or not all(p in PROFILES for p in profiles.values()):
                 raise ValueError("Unknown team or setup")
             self.profiles.update(profiles)
-        self.team_models = {team: LapModel(track_c=track_c, setup=PROFILES[p]) for team, p in self.profiles.items()}
+        self.team_models = {team: LapModel(circuit=circuit, track_c=track_c, setup=PROFILES[p]) for team, p in self.profiles.items()}
         drivers = [(team, d) for team in teams for d in team["drivers"]]
         mean_offset = sum(self.model.driver_offsets[d["code"]] for _, d in drivers) / len(drivers)
+        if grid not in GRIDS:
+            raise ValueError("Unknown grid")
+        self.grid = grid
+        drivers.sort(key=lambda td: td[1]["real_grid"], reverse=grid == "reverse")
+        if grid == "shuffle":
+            Random(f"{seed}:grid").shuffle(drivers)
+        self.starters = {d["code"]: d["start_tyre"] for _, d in drivers}
+        if starters:
+            if set(starters) - self.starters.keys() or set(starters.values()) - {"SOFT", "MEDIUM", "HARD"}:
+                raise ValueError("Choose a dry starting compound for a driver on the grid")
+            self.starters.update(starters)
         self.cars = {}
-        for team, d in sorted(drivers, key=lambda td: td[1]["real_grid"]):
+        for team, d in drivers:
+            start_tyre = self.starters[d["code"]]
             car = Car(d["code"], d["name"], team["name"], team["color"],
                       pace=PACE_SPREAD * (self.model.driver_offsets[d["code"]] - mean_offset),
-                      wear=WEAR_LEVELS[d["wear_level"]], tyre=d["start_tyre"],
-                      dist=-GRID_GAP_M * (len(self.cars) + 1), used={d["start_tyre"]})
+                      wear=WEAR_LEVELS[d["wear_level"]], tyre=start_tyre,
+                      dist=-GRID_GAP_M * (len(self.cars) + 1), used={start_tyre})
             setup = self.team_models[car.team].setup
             car.pace += setup.pace
             # Available after the starting set has been fitted.
@@ -154,7 +174,7 @@ class Race(mesa.Model):
             if self.flag == "SAFETY_CAR":
                 loss = self.model.safety_car_pit_loss
             elif self.flag == "VSC":
-                loss = VSC_LOSS
+                loss = self.model.vsc_pit_loss
         return loss + (self.team_models[car.team].setup.service - BASE_SERVICE if car else 0)
 
     def reference_plan(self, car):
@@ -209,6 +229,9 @@ class Race(mesa.Model):
             return "easing off"
         return "steady"
 
+    def planning_weather(self, lap):
+        return forecast(self, lap)
+
     def rain_forecast(self, lap):
         """Public radar estimate, renewed each lap. No access to future drift draws."""
         if lap <= self.lap:
@@ -247,17 +270,20 @@ class Race(mesa.Model):
         self.post("Race control", f"Yellow flag near Turn {corner}: drivers must slow down there.")
         return f"{car.name} crashed. Yellow flag near Turn {corner}."
 
-    def start_rain(self, *, drizzle=False):
+    def start_rain(self, *, drizzle=False, mixed=False):
         if self.raining:
             return "It is already raining."
         leader = self.leader()
         self.raining = True
         self.drizzle = drizzle
-        self.rain_target = 0.35 if drizzle else self.weather_rng.uniform(0.6, 1.0)  # how hard it rains comes from the race seed
+        self.rain_target = 0.35 if drizzle else 0.4 if mixed else self.weather_rng.uniform(0.6, 1.0)
         self.rain_lap = leader.laps_done if leader else 0
         if drizzle:
             self.post("Race control", "Steady drizzle. Expect damp conditions.", rain="starting")
             return "Steady drizzle started. Track wetness will settle at 35%."
+        if mixed:
+            self.post("Race control", "Changing shower. Radar starts at 40% wetness and may drift.", rain="starting")
+            return "Changing shower started. Compare the probability range with the single path in View plan."
         self.post("Race control", "It has started to rain.", rain="starting")
         return "Rain started. How hard it rains is random and can change every lap."
 
@@ -335,7 +361,7 @@ class Race(mesa.Model):
             self.post("Race control", self.summary())
 
     def summary(self):
-        winner = min((c for c in self.cars.values() if c.finish_time is not None), key=lambda c: c.finish_time, default=None)
+        winner = min((c for c in self.cars.values() if c.finish_time is not None), key=lambda c: (-c.laps_done, c.finish_time), default=None)
         changes = [item for item in self.board.feed if hasattr(item, "cause")]
         count = {cause: sum(1 for c in changes if c.cause == cause) for cause in ("driver", "rival", "incident", "weather", "team", "laps")}
         return (f"Race over. {winner.name if winner else 'Nobody'} wins! The strategists changed a plan {len(changes)} times: "
@@ -347,6 +373,14 @@ class Race(mesa.Model):
     def step(self):
         if not self.started or self.over:
             return
+        if self.schedule:
+            event = self.schedule.pop(self.lap, None)
+            if event == "vsc":
+                self.deploy_vsc()
+            elif event in ("mixed", "shower"):
+                self.start_rain(mixed=event == "mixed")
+            elif event == "dry":
+                self.stop_rain()
         self.clock += DT
         self.race_control()
         before = {code: car.dist for code, car in self.cars.items()}
@@ -354,6 +388,16 @@ class Race(mesa.Model):
             if car.state in ("RUNNING", "PIT"):
                 self.move(car)
         self.keep_order(before)
+        # Following-distance corrections can pull a car back behind the line.
+        # Only count final positions, in crossing order within this tick.
+        crossings = []
+        for code, car in self.cars.items():
+            line = (car.laps_done + 1) * self.track.length
+            if before[code] < line <= car.dist:
+                crossing = self.clock - DT * (car.dist - line) / (car.dist - before[code])
+                crossings.append((crossing, code))
+        for crossing, code in sorted(crossings):
+            self.complete_lap(self.cars[code], crossing)
         for car in self.cars.values():
             self.record_checkpoints(car, before[car.code])
         self.agents_by_type[DriverAgent].do("step")
@@ -388,23 +432,23 @@ class Race(mesa.Model):
             return
         before = car.dist
         after = before + self.speed(car) * DT
-        if not car.in_pit and car.pit_tyre and self.passes(car, before, after, PIT_ENTRY_M):
+        if not car.in_pit and car.pit_tyre and self.passes(car, before, after, self.track.pit_entry):
             car.in_pit, car.state, car.lap_clean = True, "PIT", False
             lap_time = car.lap_target * (self.model.safety_car_factor if self.flag == "SAFETY_CAR" else 1.0)
             if self.flag == "VSC":
                 lap_time = self.model.base * 1.3
-            normal = self.track.segment_time(PIT_ENTRY_M, self.track.pit_length, lap_time)
+            normal = self.track.segment_time(self.track.pit_entry, self.track.pit_length, lap_time)
             car.pit_speed = self.track.pit_length / (normal + self.stop_loss(car.laps_done + 1) - BASE_SERVICE)
             self.post("Timing screen", f"{car.name} came into the pit lane for new tyres.", pit_entry=car.code)
-        elif car.in_pit and not car.stopped_in_box and self.passes(car, before, after, PIT_BOX_M):
-            after = math.floor((after - PIT_BOX_M) / self.track.length) * self.track.length + PIT_BOX_M
+        elif car.in_pit and not car.stopped_in_box and self.passes(car, before, after, self.track.pit_box):
+            after = math.floor((after - self.track.pit_box) / self.track.length) * self.track.length + self.track.pit_box
             wait = max(0.0, self.box_free_at.get(car.team, 0.0) - self.clock)
             service = self.team_models[car.team].setup.service
             car.stop_left = wait + service
             car.pit_log.append({"lap": car.laps_done, "tyre": car.pit_tyre, "wait": wait, "service": service})
             car.stopped_in_box = True
             self.box_free_at[car.team] = self.clock + car.stop_left + BOX_RESET_S
-        elif car.in_pit and car.stopped_in_box and self.passes(car, before, after, PIT_EXIT_M):
+        elif car.in_pit and car.stopped_in_box and self.passes(car, before, after, self.track.pit_exit):
             car.in_pit, car.state, car.stopped_in_box = False, "RUNNING", False
             # Price dirty air only when the car actually rejoins close behind traffic.
             ahead = self.car_ahead(car)
@@ -415,10 +459,6 @@ class Race(mesa.Model):
                     car.lap_target += car.traffic_loss
                     self.post("Timing screen", f"{car.name} rejoins behind {ahead.code} in dirty air.")
         car.dist = after
-        if math.floor(after / self.track.length) > math.floor(before / self.track.length) and before >= 0:
-            line = (car.laps_done + 1) * self.track.length
-            crossing = self.clock - DT * (after - line) / (after - before)
-            self.complete_lap(car, crossing)
 
     def change_tyres(self, car):
         old = car.tyre
@@ -432,13 +472,13 @@ class Race(mesa.Model):
         self.post("Timing screen", f"{car.name} changed from {tyre_word(old)} to {tyre_word(car.tyre)} tyres.")
 
     def complete_lap(self, car, crossing):
-        lap_time = self.clock - car.lap_start
+        lap_time = crossing - car.lap_start
         car.laps_done += 1
         car.traffic_loss = 0.0
         car.age += 1
         car.history.append({"lap": car.laps_done, "time": lap_time, "tyre": car.tyre, "age": car.age,
                             "stops": car.stops, "clean": car.lap_clean and car.laps_done > 1})
-        car.last_lap, car.lap_start, car.lap_clean = lap_time, self.clock, True
+        car.last_lap, car.lap_start, car.lap_clean = lap_time, crossing, True
         if car.laps_done >= self.total_laps and self.flag != "CHEQUERED":
             self.flag, self.yellow = "CHEQUERED", None
             self.post("Race control", "Chequered flag! Final classification follows.")
