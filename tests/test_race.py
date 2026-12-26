@@ -13,8 +13,8 @@ def run(race, until=lambda race: race.over, max_steps=40000):
 
 
 @pytest.mark.parametrize("seed", [1, 2, 42])
-def test_race_finishes_with_valid_results(seed):
-    race = Race(seed)
+def test_incident_demo_finishes_with_valid_results(seed):
+    race = Race(seed, scenario="incidents")
     race.start()
     run(race)
     finished = [c for c in race.cars.values() if c.state == "FINISHED"]
@@ -29,7 +29,7 @@ def test_race_finishes_with_valid_results(seed):
 
 
 def test_first_ferrari_crash_is_a_yellow_flag_and_the_second_brings_the_safety_car():
-    race = Race(42)
+    race = Race(42, scenario="incidents")
     race.start()
     run(race, lambda r: len(r.crash_marks) == 1)
     assert race.flag == "YELLOW"
@@ -49,7 +49,7 @@ def test_manual_crash_brings_out_the_safety_car_and_teams_react():
 
 
 def test_no_overtaking_behind_the_safety_car():
-    race = Race(42)
+    race = Race(42, scenario="incidents")
     race.start()
     run(race, lambda r: r.flag == "SAFETY_CAR")
     seen = len(race.board.feed)
@@ -154,3 +154,11 @@ def test_team_radio_stays_inside_the_team():
     board.post(1, "Race control", EVERYONE, "EVENT", "Lights out")
     assert [m.text for m in board.take("McLaren strategist")] == ["hello", "Lights out"]
     assert [m.text for m in board.take("Russell")] == ["Lights out"]
+
+def test_default_race_has_no_scripted_retirements():
+    race = Race(1)
+    assert all(car.crash_at is None for car in race.cars.values())
+    race.start()
+    run(race)
+    assert all(car.state == "FINISHED" for car in race.cars.values())
+    assert race.safety_car_count == 0

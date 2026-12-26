@@ -62,7 +62,10 @@ class Car:
 
 
 class Race(mesa.Model):
-    def __init__(self, seed=42):
+    def __init__(self, seed=42, *, scenario="standard", track_c=32, profiles=None):
+        if scenario not in ("standard", "incidents"):
+            raise ValueError("Unknown race scenario")
+        self.scenario_name = scenario
         super().__init__(rng=seed)
         self.seed = seed
         self.model = LapModel()
@@ -103,11 +106,12 @@ class Race(mesa.Model):
         self.strategists = {team["name"]: StrategistAgent(self, team["name"], [self.cars[d["code"]] for d in team["drivers"]])
                             for team in teams}
 
-        # Both Ferraris crash at random points: the first brings a yellow flag, the second the safety car.
-        ferraris = [car for car in self.cars.values() if car.team == "Ferrari"]
-        self.random.shuffle(ferraris)
-        for car, (low, high) in zip(ferraris, [(3, 6), (7, 10)]):
-            car.crash_at = (self.random.randint(low, high) - 1 + self.random.uniform(0.15, 0.85)) * self.track.length
+        # Keep the original classroom demonstration as an explicit preset.
+        if scenario == "incidents":
+            ferraris = [car for car in self.cars.values() if car.team == "Ferrari"]
+            self.random.shuffle(ferraris)
+            for car, (low, high) in zip(ferraris, [(3, 6), (7, 10)]):
+                car.crash_at = (self.random.randint(low, high) - 1 + self.random.uniform(0.15, 0.85)) * self.track.length
 
     # ------------------------------------------------------------------ helpers used by the agents
     @property
