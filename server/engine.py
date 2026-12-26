@@ -1,6 +1,9 @@
 """Runs the race in real time and handles commands from the terminal and the page's buttons."""
 import asyncio
+import json
 import queue
+from functools import lru_cache
+from pathlib import Path
 
 from sim.driver import tyre_word
 from sim.messages import DecisionChange, to_json
@@ -26,6 +29,21 @@ HELP = """Commands:
                     optional setups: standard, protect, attack, cold, slow, scrubbed
   help              this list
   quit              close the app"""
+
+
+@lru_cache(maxsize=1)
+def recorded_studies():
+    """Small read-only comparison for the browser. No simulation in the live update loop."""
+    path = Path(__file__).resolve().parents[1] / "docs" / "pitwall-results.json"
+    if not path.exists():
+        return []
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        {"seed": run["seed"], "case": run["case"],
+         "results": {code: {"position": car["position"], "fitted": car["fitted"]}
+                     for code, car in run["results"].items()}}
+        for run in rows
+    ]
 
 
 class Engine:
@@ -66,7 +84,7 @@ class Engine:
             client.put_nowait(update)
 
     def hello(self):
-        return {"type": "reset", "track": self.race.track.to_json(), "state": self.state(),
+        return {"type": "reset", "studies": recorded_studies(), "track": self.race.track.to_json(), "state": self.state(),
                 "feed": [to_json(item) for item in self.race.board.feed[:self.sent]]}
 
     def state(self):

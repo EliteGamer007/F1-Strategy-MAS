@@ -229,3 +229,16 @@ def test_drizzle_is_a_stable_intermediate_scenario():
     assert any(c.tyre == "INTER" for c in r.cars.values())
     e.command("rain stop")
     assert r.rain_target == 0
+
+
+def test_recorded_scenarios_are_sent_on_reset_only():
+    engine = Engine()
+    studies = engine.hello()["studies"]
+    assert [item["seed"] for item in studies if item["case"] == "hot"] == [1, 7, 42]
+    assert len(studies) == 51
+    assert len([item for item in studies if item["case"] == "no_red_bull_duels"]) == 12
+    assert len([item for item in studies if item["seed"] in (1, 7, 42)]) == 33
+    assert "studies" not in engine.state()
+    assert not engine.race.started
+    hot = next(x for x in studies if x["case"] == "hot" and x["seed"] == 42)
+    assert hot["results"]["RUS"] == {"position": 3, "fitted": [[5, "HARD"]]}
