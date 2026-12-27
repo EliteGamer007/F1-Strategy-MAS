@@ -1,0 +1,146 @@
+{
+  "montreal-2024": {
+    "session": 9531,
+    "weather_samples": 113,
+    "track_c": [
+      19.9,
+      28.5
+    ]
+  },
+  "silverstone-2024": {
+    "session": 9558,
+    "weather_samples": 147,
+    "track_c": [
+      20.7,
+      37.9
+    ]
+  },
+  "monza-2024": {
+    "session": 9590,
+    "weather_samples": 133,
+    "track_c": [
+      43.5,
+      54.6
+    ]
+  },
+  "sakhir-2024": {
+    "session": 9472,
+    "weather_samples": 157,
+    "track_c": [
+      21.9,
+      26.5
+    ]
+  },
+  "barcelona-2024": {
+    "session": 9539,
+    "weather_samples": 154,
+    "track_c": [
+      38.3,
+      43.6
+    ]
+  },
+  "budapest-2024": {
+    "session": 9566,
+    "weather_samples": 155,
+    "track_c": [
+      40.4,
+      49.7
+    ]
+  },
+  "suzuka-2024": {
+    "session": 9496,
+    "weather_samples": 181,
+    "track_c": [
+      31.3,
+      40.5
+    ]
+  },
+  "baku-2024": {
+    "session": 9598,
+    "weather_samples": 152,
+    "track_c": [
+      39.3,
+      47.9
+    ]
+  },
+  "imola-2024": {
+    "session": 9515,
+    "weather_samples": 143,
+    "track_c": [
+      38.6,
+      46.0
+    ]
+  },
+  "jeddah-2024": {
+    "session": 9480,
+    "weather_samples": 146,
+    "track_c": [
+      29.1,
+      33.6
+    ]
+  },
+  "spielberg-2024": {
+    "session": 9550,
+    "weather_samples": 143,
+    "track_c": [
+      43.4,
+      49.0
+    ]
+  },
+  "zandvoort-2024": {
+    "session": 9582,
+    "weather_samples": 153,
+    "track_c": [
+      27.5,
+      32.4
+    ]
+  },
+  "singapore-2024": {
+    "session": 9606,
+    "weather_samples": 160,
+    "track_c": [
+      34.4,
+      38.5
+    ]
+  },
+  "austin-2024": {
+    "session": 9617,
+    "weather_samples": 155,
+    "track_c": [
+      44.1,
+      48.0
+    ]
+  },
+  "interlagos-2023": {
+    "session": 9205,
+    "weather_samples": 183,
+    "track_c": [
+      35.8,
+      52.4
+    ]
+  },
+  "interlagos-2024": {
+    "session": 9636,
+    "weather_samples": 201,
+    "track_c": [
+      23.2,
+      29.5
+    ]
+  },
+  "vegas-2024": {
+    "session": 9644,
+    "weather_samples": 143,
+    "track_c": [
+      16.6,
+      19.9
+    ]
+  },
+  "lusail-2024": {
+    "session": 9655,
+    "weather_samples": 151,
+    "track_c": [
+      21.9,
+      23.8
+    ]
+  }
+}

@@ -72,7 +72,7 @@ def main():
 
     model = {
         "race": {"laps": SIM_LAPS, "real_laps": REAL_LAPS, "scale": round(SCALE, 2),
-                 "note": "20 laps instead of 52; wear and fuel are multiplied by 52/20 so strategy matters the same way"},
+                 "note": "20-lap sprint with wear and fuel scaled by 52/20. Pit loss stays fixed, so strategies differ from the full race."},
         "base_lap_s": {"value": round(fit["base_lap_s"], 2), "source": "data", "note": "median driver pace on clean laps"},
         "driver_pace_offset_s": {"value": fit["driver_offset_s"], "source": "data",
                                  "note": "each driver's pace compared with the median driver (negative = faster)"},
@@ -85,14 +85,16 @@ def main():
                      "note": f"only {fit['laps_per_compound'].get('SOFT', 0)} clean Soft laps; faster than Medium, wears about 2x"},
             "HARD": {"offset_s": 0.4, "wear_s_per_lap": round(0.6 * medium_wear * SCALE, 3), "life_laps": 18, "source": "hand",
                      "note": "Hard and Medium pace cannot be separated in this race; slower than Medium, wears about 0.6x"},
+            "INTER": {"offset_s": 0.0, "wear_s_per_lap": 0.15, "life_laps": 13, "source": "hand",
+                      "note": "scenario for damp or drying asphalt"},
             "WET": {"offset_s": 0.0, "wear_s_per_lap": round(medium_wear * SCALE, 3), "life_laps": 15, "source": "hand",
                     "note": "the real race was dry; used only after the rain command"},
         },
         "pit_loss_s": {"value": round(pit_loss, 1), "source": "data", "note": f"median of {pit_n} green-flag stops"},
-        "safety_car": {"laps": 3, "lap_time_factor": 1.4, "pit_loss_s": 10.0, "source": "hand"},
+        "safety_car": {"laps": 2, "lap_time_factor": 1.4, "pit_loss_s": 10.0, "source": "hand"},
         "rain": {"dry_tyre_s_at_full_rain": 12.0, "wet_tyre_s_when_dry": 3.0, "wet_tyre_s_at_full_rain": 2.0, "source": "hand",
                  "note": "the real race was dry; seconds added per lap, scaled by rain level 0 (dry) to 1 (heaviest)"},
-        "traffic": {"within_s": 1.0, "penalty_s": 0.3, "overtake_min_advantage_s": 0.5, "source": "hand"},
+        "traffic": {"within_s": 1.0, "penalty_s": 0.3, "overtake_min_advantage_s": 0.1, "source": "hand"},
         "lap_noise_s": {"value": 0.15, "source": "hand"},
         "raw_fit": fit,
     }

@@ -1,6 +1,8 @@
 # F1 Strategy Agents — Full Documentation
 
-A multi-agent system that races a Formula 1 grand prix and decides the tyre strategy live.
+A multi-agent system that simulates a 20-lap Silverstone sprint and decides tyre strategy live.
+
+See the [pit wall guide](PITWALL.md) for current settings, measured results, model assumptions and reproduction steps. Older classroom transcripts below are labelled separately.
 **12 agents**: 4 teams, each with **1 strategist agent** and **2 driver agents**.
 
 Everything here is explained in plain words first, then in AI terms, so it can be read by someone
@@ -77,7 +79,7 @@ Using the standard properties from *Artificial Intelligence: A Modern Approach* 
 | Property | This race | Why |
 |---|---|---|
 | **Partially observable** | Yes | A team sees rival lap times but not rival plans, and not how quickly rival tyres wear. This is exactly what the Bayesian estimator is for. |
-| **Stochastic** | Yes | Lap times carry random noise (±0.15 s), crashes happen at random points, rain intensity is random, and overtakes succeed with a probability. |
+| **Stochastic** | Yes | Lap times carry random noise (±0.15 s), the optional incident preset schedules crashes at seeded points, rain intensity is random, and overtakes succeed with a probability. |
 | **Sequential** | Yes | A stop on lap 9 changes every lap after it. Decisions cannot be judged one at a time. |
 | **Dynamic** | Yes | The race keeps running while an agent thinks; the world changes between two decisions. |
 | **Continuous** | Mostly | Positions and times are continuous; the search works on a discrete lap-by-lap abstraction of it. |
@@ -123,11 +125,11 @@ The strategist has to answer: *on which laps do we stop, and for which tyres?*
 
 | Search element | Definition in this project |
 |---|---|
-| **State** | `(lap, tyre on the car, age of that tyre, set of tyre types already used)` |
+| **State** | `(lap, tyre on the car, age of that tyre, compounds used, remaining sets by compound)` |
 | **Initial state** | Where the car is now (laps that can no longer be changed are locked in) |
-| **Actions** | "Drive the next lap on the current tyres", or "Stop at the end of this lap and fit SOFT / MEDIUM / HARD (and WET if rain is forecast)" |
-| **Step cost** | Predicted lap time in seconds, plus 21 s if a stop happens (about 10 s under the safety car) |
-| **Goal test** | Reached the last lap **and** used two different dry tyres (or wets at some point) — the sporting rule |
+| **Actions** | "Drive the next lap on the current tyres", or "Stop at the end of this lap and fit SOFT / MEDIUM / HARD (and INTER or WET if rain is forecast)" |
+| **Step cost** | Predicted lap time in seconds, plus pit loss, crew adjustment and close rejoin traffic. Baseline losses are 21 s green, 14 s VSC and 10 s SC |
+| **Goal test** | Reached the last lap **and** used two different dry tyres (or intermediates or wets at some point) — the sporting rule |
 | **Solution** | The list of stops with the lowest total predicted time |
 
 **The heuristic** (`h`) is the cost of a **relaxed problem**: assume the tyres never wear out, so
@@ -173,7 +175,7 @@ stops first gets fresh tyres first (the *undercut*), but also spends 21 s in the
 | **Players** | Us (MAX) and the closest rival (MIN) |
 | **Moves** | `PIT` (stop at the end of this lap) or `STAY` (one more lap) |
 | **Depth** | 2 — we choose, the rival replies |
-| **Utility** | Our predicted gap to the rival in seconds three laps later (positive = we are ahead) |
+| **Utility** | Negative of the full-race cost above the better timing option plus a bounded position penalty at the end of up to three laps |
 
 The utility comes from the same lap-time model used by A*, using the **believed** tyre wear of the
 rival from the Bayesian estimator — so the two algorithms feed into each other.
@@ -182,19 +184,7 @@ rival from the Bayesian estimator — so the two algorithms feed into each other
 next event (rain, safety car, a driver's message) is very likely to invalidate anyway. Depth 2 is the
 honest depth for this question, and it keeps the explanation readable.
 
-*Alpha–beta* prunes branches the rival can already make no better than an option we hold. Because
-the tree is small the saving is small, but it is real and is reported in the app:
-
-```
-why RUS
-Lap 5: the Mercedes strategist changed Russell's plan.
-  before:  change to Hard tyres at the end of lap 7
-  after:   change to Hard tyres at the end of lap 5
-  because: Leclerc is close, so the timing of our stop decides who stays ahead.
-           Cover Leclerc's undercut: pit now to stay ahead.
-  how:     Minimax against Leclerc: stop now -> +0.2 s, wait a lap -> -0.1 s
-           (+ means ahead of Leclerc); 1 option(s) pruned by alpha-beta.
-```
+*Alpha–beta* prunes replies that cannot change the choice. The agent fills in the losing branch before quoting a margin. Each alternative must be feasible through the finish, and the pit wall rejects a tactical override that costs over 1.25 seconds relative to the pace plan. A change in weather or a different actual stop can cancel the pending verdict.
 
 The result is named in plain F1 language — **undercut** (stop first to jump ahead), **cover** (stop
 to stop a rival's undercut working), **overcut** (stay out while the rival is in the pit lane) — and
@@ -327,9 +317,9 @@ independently whether to defend, let a teammate through, or not fight on worn ty
 costs the defender lap time, so the choice matters. All of it is announced on the radio and the
 timing screen.
 
-### 6.3 A real exchange from the app
+### 6.3 Archived exchange from the original classroom build
 
-Copied from a real race (seed 1). Two teams watch the same close rival and react differently:
+Recorded before the current wear, timing and random-stream changes, with seed 1 and the incident preset. Two teams watch the same close rival and react differently:
 
 ```
 Lap 2  EVENT        Timing screen -> everyone: Russell overtakes Leclerc into Turn 15.
@@ -401,7 +391,7 @@ whole story), extracted once with FastF1 by `tools/extract_race_data.py` and fit
 | Value | Where it comes from |
 |---|---|
 | Base lap time 94.97 s, fuel effect −0.167 s per lap, per-driver pace offsets | Measured from the real race's clean laps |
-| Tyre offsets and wear rates (Soft −0.6 s but 0.264 s/lap of wear; Medium 0; Hard +0.4 s, 0.079 s/lap) | Fitted to the real stints |
+| Tyre offsets and wear rates (Soft −0.6 s but 0.264 s/lap of wear; Medium 0; Hard +0.4 s, 0.079 s/lap) | Only the medium wear slope was fitted. Soft and hard offsets, relative slopes and tyre life are scenario assumptions |
 | Pit loss 21.0 s | Measured from the real race |
 | Track and corner positions | Real telemetry of the fastest lap |
 | Rain effects, safety-car pit loss (10 s), lap noise (0.15 s) | Set by hand, documented in the JSON, because the real race was dry |
@@ -412,7 +402,7 @@ enough to actually race each other — a realistic spread of tens of seconds wou
 The safety car runs for 2 laps and a car will attack for a pace advantage of 0.1 s, both tuned so
 that a 20-lap demo has enough happening in it.
 
-The app **never** connects to the internet or to any other project: everything it needs is in `data/`.
+The race uses local files in `data/`. The optional comparison screen also reads `docs/pitwall-results.json` through the local server.
 
 ---
 
@@ -421,23 +411,23 @@ The app **never** connects to the internet or to any other project: everything i
 ```
 run.py                 starts the server and the terminal together
 sim/
-  model.py     58 ln   lap-time rules: tyres, fuel, wear, rain (all numbers from data/)
-  track.py    130 ln   Silverstone geometry: positions, overtaking straights, the pit lane
-  search.py   124 ln   THE ALGORITHMS: A*/UCS, minimax with alpha-beta, Bayes' rule
-  messages.py  65 ln   team radio, public announcements, the record of every decision change
-  driver.py    97 ln   driver agent: condition-action rules, attacking and defending
-  strategist.py 374 ln strategist agent: planning, duels, beliefs, the pit-box decision
-  race.py     458 ln   the world: cars, laps, pit stops, crashes, safety car, rain, overtakes
+  model.py          lap-time rules: tyres, fuel, wear, rain (all numbers from data/)
+  track.py          Silverstone geometry: positions, overtaking straights, the pit lane
+  search.py          THE ALGORITHMS: A*/UCS, minimax with alpha-beta, Bayes' rule
+  messages.py          team radio, public announcements, the record of every decision change
+  driver.py          driver agent: condition-action rules, attacking and defending
+  strategist.py          strategist agent: planning, duels, beliefs, the pit-box decision
+  race.py          the world: cars, laps, pit stops, crashes, safety car, rain, overtakes
 server/
-  engine.py   175 ln   real-time loop, terminal commands, state for the page
-  api.py       48 ln   FastAPI routes and the WebSocket
-  console.py   56 ln   the terminal itself
+  engine.py          real-time loop, terminal commands, state for the page
+  api.py          FastAPI routes and the WebSocket
+  console.py          the terminal itself
 web/src/               Next.js page: timing tower, track map, message feed
 tools/                 one-off scripts that produced data/ (not needed to run the app)
-tests/                 33 tests
+tests/                 55 tests
 docs/
   DOCUMENTATION.md     this file
-  DEMO.md              the demo script
+  PITWALL.md           current walkthrough, experiments and limitations
 ```
 
 Every file starts with a one-line docstring saying what it is for, and every non-obvious number is a
@@ -451,12 +441,12 @@ named constant with a comment (`STUCK_S`, `DUEL_GAP_S`, `SHARE_CONFIDENCE`, `OVE
 python -m pytest -q
 ```
 
-33 tests, about 35 seconds.
+55 tests exercise the standard race, optional incident preset, search methods and server commands.
 
 | File | What it checks |
 |---|---|
 | `tests/test_search.py` | A* returns the optimal plan and the **same cost as uniform-cost search** while expanding fewer nodes; the heuristic never overestimates; the tyre rule is always met; wet tyres are only considered when rain is forecast; minimax picks the better move and alpha-beta prunes; Bayes converges on the right wear level and stays uncertain when the evidence is weak. |
-| `tests/test_race.py` | Races finish with valid results from several seeds; the two-tyre rule holds; crashes produce a yellow flag then the safety car; nobody overtakes behind the safety car; cars in the pit lane are drawn on the pit lane; every plan change names a cause; rain makes teams fit wets and go back to slicks; teammates double-stack or stay out and never repeat a rejected box decision; every attack gets an answer and a result; undercuts are announced and their outcome reported. |
+| `tests/test_race.py` | Races finish with valid results from several seeds; the two-tyre rule holds; the incident preset produces a yellow flag then the safety car; nobody overtakes behind the safety car; cars in the pit lane are drawn on the pit lane; every plan change names a cause; rain makes teams fit wets and go back to slicks; teammates double-stack or stay out and never repeat a rejected box decision; every attack gets an answer and a result; undercuts are announced and their outcome reported. |
 | `tests/test_server.py` | Every terminal command and the API/WebSocket, including bad input. |
 | `tests/test_stress.py` | **Stress / fuzz**: 5 seeds × 6000 steps with random commands fired at random moments (including typos, `speed 3`, `crash NOBODY`, `restart abc`, restarts mid-race) — the race must never break and the invariants must hold at **every** step; crashing all 8 cars ends the race cleanly; rain, a safety car, more rain and a second safety car can be stacked in any order. |
 
@@ -471,13 +461,13 @@ standings are always correctly ordered.
 These are deliberate simplifications, not bugs:
 
 - **Fixed grid of 8 cars, 20 laps.** Enough for a 3-minute demo; the code has no hard-coded limit.
-- **No fuel or engine management, no tyre temperature, no DRS.** Tyres, time and position only.
+- **Fuel burn follows lap count. Thermal effects use track temperature and compound, with no carcass sensor, engine management or DRS.** Tyres, time and position only.
 - **Overtaking is probabilistic**, not a physical model of the corner.
-- **Rain is a single number 0–1** that drifts towards a random target — not a weather map.
+- **Rain is a single number 0–1** that drifts towards a target. Steady drizzle is available separately. All cars experience the same water level.
 - **Minimax is depth 2 against one rival**, not a full 8-player game tree. Modelling every car's
   reply to every car would be exponential and would be invalidated by the next event anyway.
 - **The lap-time model is the agents' model of the world and also the world itself.** Rival wear
-  and pace are still hidden and must be estimated, but there is no model error beyond the noise.
+  and pace are still hidden and must be estimated, and agents can misjudge future conditions, rivals and traffic. See the pace holdout in [PITWALL.md](PITWALL.md).
 
 ---
 
@@ -487,9 +477,9 @@ These are deliberate simplifications, not bugs:
 |---|---|
 | **Tool / package selection & setup** | Mesa for the agents, FastAPI + WebSocket for the live server, Next.js for the page, pytest for the tests (§7), each with a justification and rejected alternatives. `sim/` is independent of the server, and the server is independent of the browser, so the simulation runs headless on its own. Setup is two commands per side and everything needed is committed. |
 | **Multi-agent execution & interaction** | 12 agents, private team radio, public timing screen (§6). Five interaction patterns: request→reply, **renegotiation** (driver push-back), **competition** (undercut / cover / overcut between teams), **shared-resource conflict resolution** (one pit box, double-stack vs one more lap, with a guard so the rejected decision is never re-proposed), and driver-level attack/defend. **Predictive planning**: A* over the rest of the race, minimax over the rival's reply, and Bayesian belief about hidden rival wear feeding into that minimax. Every changed decision records what changed it. |
-| **Demo quality & testing scenarios** | Live race with a timing tower, track map and message feed, plus a terminal with `status`, `plan`, `why`. Scenarios on demand: `crash <driver>` (safety car), `rain start` / `rain stop` (random intensity), `pause` to read the decisions, `speed 0.5–4`, `restart <seed>` for a different race. Shocks can be combined in any order, and the fuzz tests fire random and invalid commands at random moments (§10). Every race is reproducible from its seed. |
-| **Code structure & scalability** | ~1 400 lines of simulation and server code, split by responsibility (§9), documented, no dead code, 33 tests. The algorithms live in one file (`sim/search.py`) and are used by the agents, not buried in them. |
+| **Demo quality & testing scenarios** | Live race with a timing tower, track map and message feed, plus a terminal with `status`, `plan`, `why`. Scenarios on demand: `crash <driver>` (safety car), `rain start` / `rain stop` (random intensity), `pause` to read the decisions, `speed 0.5–4`, `restart <seed>` for a different race. Shocks can be combined in any order, and the fuzz tests fire random and invalid commands at random moments (§10). Replay requires the same seed, settings and command timing. |
+| **Code structure & scalability** | Simulation and server code are split by responsibility (§9) with 55 tests. The algorithms live in one file (`sim/search.py`) and are used by the agents, not buried in them. |
 
 ---
 
-*Run it: see [../README.md](../README.md). Demo script: [DEMO.md](DEMO.md).*
+*Run it: see [../README.md](../README.md). [Pit wall walkthrough](PITWALL.md).*

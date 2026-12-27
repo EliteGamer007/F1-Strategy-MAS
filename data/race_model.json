@@ -3,7 +3,7 @@
     "laps": 20,
     "real_laps": 52,
     "scale": 2.6,
-    "note": "20 laps instead of 52; wear and fuel are multiplied by 52/20 so strategy matters the same way"
+    "note": "20-lap sprint with wear and fuel scaled by 52/20. Pit loss stays fixed, so strategies differ from the full race."
   },
   "base_lap_s": {
     "value": 94.97,
@@ -64,6 +64,13 @@
       "life_laps": 18,
       "source": "hand",
       "note": "Hard and Medium pace cannot be separated in this race; slower than Medium, wears about 0.6x"
+    },
+    "INTER": {
+      "offset_s": 0.0,
+      "wear_s_per_lap": 0.15,
+      "life_laps": 13,
+      "source": "hand",
+      "note": "scenario for damp or drying asphalt"
     },
     "WET": {
       "offset_s": 0.0,

@@ -1,0 +1,1900 @@
+{
+  "pairs": 24,
+  "faster": 7,
+  "slower": 13,
+  "mean_saved": -1.015,
+  "records": [
+    {
+      "circuit": "austin",
+      "seed": 501,
+      "trace": [
+        0.4,
+        0.288902,
+        0.15,
+        0.251565,
+        0.450397,
+        0.475134,
+        0.375721,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2078.005,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 2086.354,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2078.005,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 3,
+          "time": 2084.557,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 0.8985
+    },
+    {
+      "circuit": "baku",
+      "seed": 502,
+      "trace": [
+        0.4,
+        0.4574,
+        0.323232,
+        0.343811,
+        0.491722,
+        0.357759,
+        0.438312,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 2250.697,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 2254.533,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 2254.695,
+          "stops": [
+            [
+              7,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 2259.329,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -4.397
+    },
+    {
+      "circuit": "barcelona",
+      "seed": 503,
+      "trace": [
+        0.4,
+        0.307678,
+        0.270848,
+        0.15,
+        0.283296,
+        0.251417,
+        0.15,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 1689.071,
+          "stops": [
+            [
+              5,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 1692.929,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1690.092,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 1694.69,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -1.391
+    },
+    {
+      "circuit": "budapest",
+      "seed": 504,
+      "trace": [
+        0.4,
+        0.53541,
+        0.34256,
+        0.212473,
+        0.15,
+        0.15,
+        0.15,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 2,
+          "time": 1765.955,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 6,
+          "time": 1773.652,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 2,
+          "time": 1765.955,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 6,
+          "time": 1773.652,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 0.0
+    },
+    {
+      "circuit": "imola",
+      "seed": 505,
+      "trace": [
+        0.4,
+        0.446972,
+        0.405567,
+        0.249699,
+        0.341179,
+        0.451078,
+        0.342774,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1725.381,
+          "stops": [
+            [
+              5,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 1738.904,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1729.381,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 1738.904,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -2.0
+    },
+    {
+      "circuit": "interlagos",
+      "seed": 506,
+      "trace": [
+        0.4,
+        0.229653,
+        0.388695,
+        0.309409,
+        0.163389,
+        0.15,
+        0.233679,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1599.21,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 1606.829,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1601.01,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 6,
+          "time": 1608.082,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        }
+      ],
+      "saved": -1.5265
+    },
+    {
+      "circuit": "jeddah",
+      "seed": 507,
+      "trace": [
+        0.4,
+        0.420845,
+        0.361097,
+        0.240428,
+        0.186283,
+        0.15,
+        0.297118,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1940.787,
+          "stops": [
+            [
+              12,
+              "SOFT"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 2,
+          "time": 1956.992,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              9,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 1957.635,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 1961.58,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -10.718
+    },
+    {
+      "circuit": "lusail",
+      "seed": 508,
+      "trace": [
+        0.4,
+        0.258411,
+        0.15,
+        0.15,
+        0.320458,
+        0.183671,
+        0.15,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 2,
+          "time": 1780.413,
+          "stops": [
+            [
+              7,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 3,
+          "time": 1800.813,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 2,
+          "time": 1800.813,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 1807.897,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -13.742
+    },
+    {
+      "circuit": "melbourne",
+      "seed": 509,
+      "trace": [
+        0.4,
+        0.468175,
+        0.566099,
+        0.394396,
+        0.437715,
+        0.350736,
+        0.402718,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 1769.372,
+          "stops": [
+            [
+              5,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 1775.326,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1771.183,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 1777.976,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -2.2305
+    },
+    {
+      "circuit": "mexico",
+      "seed": 510,
+      "trace": [
+        0.4,
+        0.431713,
+        0.54956,
+        0.575627,
+        0.5379,
+        0.503693,
+        0.382148,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 1731.446,
+          "stops": [
+            [
+              5,
+              "INTER"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 1736.319,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 1732.634,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 1737.046,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        }
+      ],
+      "saved": -0.9575
+    },
+    {
+      "circuit": "miami",
+      "seed": 511,
+      "trace": [
+        0.4,
+        0.351031,
+        0.256982,
+        0.323418,
+        0.15,
+        0.321249,
+        0.202743,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1961.799,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 1968.722,
+          "stops": [
+            [
+              5,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1963.801,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 6,
+          "time": 1970.742,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -2.011
+    },
+    {
+      "circuit": "monaco",
+      "seed": 512,
+      "trace": [
+        0.4,
+        0.47825,
+        0.404541,
+        0.405992,
+        0.309689,
+        0.302524,
+        0.298292,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1623.491,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 1633.327,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1623.491,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 1633.327,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 0.0
+    },
+    {
+      "circuit": "montreal",
+      "seed": 513,
+      "trace": [
+        0.4,
+        0.405475,
+        0.461831,
+        0.617833,
+        0.812129,
+        0.679137,
+        0.784103,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 1634.385,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 8,
+          "time": 1653.918,
+          "stops": [
+            [
+              5,
+              "INTER"
+            ],
+            [
+              7,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1622.921,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 1630.718,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 17.332
+    },
+    {
+      "circuit": "monza",
+      "seed": 514,
+      "trace": [
+        0.4,
+        0.256937,
+        0.15,
+        0.273504,
+        0.415538,
+        0.479735,
+        0.312154,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 2,
+          "time": 1826.79,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 1831.248,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "RUS",
+          "position": 2,
+          "time": 1827.19,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 3,
+          "time": 1827.688,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 1.58
+    },
+    {
+      "circuit": "sakhir",
+      "seed": 515,
+      "trace": [
+        0.4,
+        0.440642,
+        0.374418,
+        0.210762,
+        0.15,
+        0.15,
+        0.15,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 2021.469,
+          "stops": [
+            [
+              5,
+              "INTER"
+            ],
+            [
+              8,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 2023.87,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 2021.416,
+          "stops": [
+            [
+              4,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 3,
+          "time": 2023.246,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 0.3385
+    },
+    {
+      "circuit": "shanghai",
+      "seed": 516,
+      "trace": [
+        0.4,
+        0.578943,
+        0.393595,
+        0.322776,
+        0.415462,
+        0.350877,
+        0.404355,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2042.692,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 3,
+          "time": 2047.971,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2042.692,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 2049.983,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -1.006
+    },
+    {
+      "circuit": "silverstone",
+      "seed": 517,
+      "trace": [
+        0.4,
+        0.262381,
+        0.44689,
+        0.332943,
+        0.395051,
+        0.474988,
+        0.600947,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 2,
+          "time": 1941.746,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 1948.084,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "RUS",
+          "position": 1,
+          "time": 1940.368,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 4,
+          "time": 1945.271,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 2.0955
+    },
+    {
+      "circuit": "singapore",
+      "seed": 518,
+      "trace": [
+        0.4,
+        0.218998,
+        0.382807,
+        0.426278,
+        0.366506,
+        0.271374,
+        0.15,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2062.631,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 2071.378,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2065.431,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 2071.578,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -1.5
+    },
+    {
+      "circuit": "spa",
+      "seed": 519,
+      "trace": [
+        0.4,
+        0.200398,
+        0.161767,
+        0.338468,
+        0.216146,
+        0.15,
+        0.321716,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2313.573,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 2321.384,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2313.573,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 2321.384,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 0.0
+    },
+    {
+      "circuit": "spielberg",
+      "seed": 520,
+      "trace": [
+        0.4,
+        0.225223,
+        0.166135,
+        0.226468,
+        0.157379,
+        0.332719,
+        0.162499,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 2,
+          "time": 1496.032,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 3,
+          "time": 1497.162,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1493.92,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 1500.713,
+          "stops": [
+            [
+              8,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -0.7195
+    },
+    {
+      "circuit": "suzuka",
+      "seed": 521,
+      "trace": [
+        0.4,
+        0.355025,
+        0.225962,
+        0.155983,
+        0.15,
+        0.15,
+        0.15,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2004.837,
+          "stops": [
+            [
+              12,
+              "SOFT"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 2,
+          "time": 2027.215,
+          "stops": [
+            [
+              5,
+              "INTER"
+            ],
+            [
+              9,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2027.022,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 4,
+          "time": 2032.253,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              11,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": -13.6115
+    },
+    {
+      "circuit": "vegas",
+      "seed": 522,
+      "trace": [
+        0.4,
+        0.221833,
+        0.15,
+        0.275813,
+        0.285504,
+        0.450294,
+        0.435968,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "RUS",
+          "position": 2,
+          "time": 2047.548,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        },
+        {
+          "code": "ANT",
+          "position": 8,
+          "time": 2070.051,
+          "stops": [
+            [
+              6,
+              "HARD"
+            ],
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 2045.772,
+          "stops": [
+            [
+              7,
+              "INTER"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 6,
+          "time": 2053.761,
+          "stops": [
+            [
+              8,
+              "WET"
+            ],
+            [
+              10,
+              "HARD"
+            ]
+          ]
+        }
+      ],
+      "saved": 9.033
+    },
+    {
+      "circuit": "yas",
+      "seed": 523,
+      "trace": [
+        0.4,
+        0.526753,
+        0.571676,
+        0.509305,
+        0.355597,
+        0.251684,
+        0.20161,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1875.563,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 6,
+          "time": 1883.976,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1875.563,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 6,
+          "time": 1883.976,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 0.0
+    },
+    {
+      "circuit": "zandvoort",
+      "seed": 524,
+      "trace": [
+        0.4,
+        0.566202,
+        0.501256,
+        0.569539,
+        0.605557,
+        0.564534,
+        0.492765,
+        0.0
+      ],
+      "single": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1604.89,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 6,
+          "time": 1613.918,
+          "stops": [
+            [
+              6,
+              "INTER"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "adaptive": [
+        {
+          "code": "ANT",
+          "position": 1,
+          "time": 1604.89,
+          "stops": [
+            [
+              5,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        },
+        {
+          "code": "RUS",
+          "position": 5,
+          "time": 1613.578,
+          "stops": [
+            [
+              6,
+              "WET"
+            ],
+            [
+              10,
+              "MEDIUM"
+            ]
+          ]
+        }
+      ],
+      "saved": 0.17
+    }
+  ]
+}
